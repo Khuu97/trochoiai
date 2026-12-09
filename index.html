@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trò chơi AI</title>
+<meta name="claude:search" content="Cổng trò chơi học tập gồm Đấu trí 1-1 nhân vật 3D và sáu game ôn tập 3D: đua xe, đại chiến boss, sút phạt đền, leo núi, xây tháp, rương kho báu. Có tab Kho đề lưu nhiều bộ câu hỏi từ Word, Excel; mọi game dùng chung bộ đề đang chọn. Giao diện tối nhiều màu, thẻ game lớn.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1026;--bg2:#141b3d;--ink:#fff;--mut:#aab3d6;--gold:#ffc83d;--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro',system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;height:100dvh;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:10px;padding:8px 16px;background:rgba(11,16,38,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:relative;z-index:2;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.25rem;margin-right:8px}
+.logo i{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:1.2rem;background:linear-gradient(135deg,#ff5f6d,#ffc371)}
+.logo span{background:linear-gradient(90deg,#ffc83d,#ff7a59);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{display:flex;gap:4px}
+nav a{font-weight:800;padding:.5em 1em;border-radius:999px;color:var(--mut)}
+nav a[aria-current=page]{background:rgba(255,255,255,.14);color:#fff}
+.pill{margin-left:auto;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:999px;padding:.4em .9em;font-weight:700;font-size:.88rem;color:#dfe5ff;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill b{color:var(--gold)}
+#back{font-weight:800;border:0;border-radius:999px;padding:.5em 1.1em;background:var(--gold);color:#2a1d00}
+@media(max-width:640px){.logo b{display:none}.pill{max-width:100%;order:9;margin-left:0}}
+</style>
+<header>
+<a class="logo" href="#menu"><i>🎮</i><b>Trò chơi <span>AI</span></b></a>
+<button id="back" hidden>← Tất cả game</button>
+<nav id="tabs"><a href="#menu" data-t="menu">🎮 Trò chơi</a><a href="#kho-de" data-t="kho-de">📚 Kho đề</a></nav>
+<a class="pill" href="#kho-de" id="pill" title="Bộ đề đang dùng cho mọi game">📘 <span id="pillName"></span></a>
+</header>
+
+<style>
+main{flex:1;overflow:auto;position:relative}
+main::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 500px at 10% -10%,#3b2a8a 0,transparent 60%),radial-gradient(700px 500px at 100% 10%,#8a2a5a 0,transparent 55%),radial-gradient(800px 600px at 50% 120%,#0f5a6e 0,transparent 60%),var(--bg)}
+.wrap{max-width:1140px;margin:auto;padding:24px 18px 50px}
+.hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:18px;border-radius:28px;padding:34px;background:linear-gradient(135deg,#a8231c 0%,#e0532a 55%,#ffb03b 100%);box-shadow:0 20px 50px rgba(224,83,42,.35)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.12)}
+.badge{display:inline-block;background:rgba(0,0,0,.25);border-radius:999px;padding:.3em .9em;font-weight:800;font-size:.85rem;margin-bottom:12px}
+.hero h1{font-size:clamp(2rem,4.5vw,3.3rem);font-weight:900;line-height:1.05;text-shadow:0 3px 0 rgba(0,0,0,.18)}
+.hero p{margin:12px 0 20px;font-size:1.05rem;color:#fff3e6;max-width:34em;line-height:1.5}
+.play{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#a8231c;font-weight:900;font-size:1.15rem;border-radius:16px;padding:.75em 1.4em;box-shadow:0 6px 0 #7d140f;transition:transform .12s}
+.play:hover{transform:translateY(-2px)}
+.vs{position:relative;z-index:1;display:flex;justify-content:center;align-items:center;gap:6px;font-size:clamp(3.5rem,9vw,6.5rem)}
+.vs span{filter:drop-shadow(0 8px 10px rgba(0,0,0,.3));animation:bob 2.4s ease-in-out infinite}.vs span:last-child{animation-delay:1.2s}
+.vs b{font-size:.45em;font-weight:900;background:#2a0f0a;border-radius:16px;padding:.1em .35em;transform:rotate(-8deg)}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.feats{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.feats span{background:rgba(255,255,255,.18);border-radius:10px;padding:.35em .75em;font-weight:700;font-size:.85rem}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding:24px}.vs{order:-1}}
+.bar{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:32px 0 14px}
+h2{font-size:1.5rem;font-weight:900}h2 small{display:block;font-size:.9rem;font-weight:500;color:var(--mut);margin-top:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-weight:700;font-size:.9rem;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--mut);border-radius:999px;padding:.45em 1em}
+.chip[aria-pressed=true]{background:#fff;color:#141b3d}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{position:relative;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);transition:transform .18s,box-shadow .18s}
+.card:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(0,0,0,.45)}
+.art{height:130px;display:grid;place-items:center;font-size:4rem;position:relative;overflow:hidden}
+.art::before{content:"";position:absolute;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.16);top:-60px;right:-40px}
+.art em{position:relative;font-style:normal;filter:drop-shadow(0 6px 6px rgba(0,0,0,.3));transition:transform .2s}
+.card:hover .art em{transform:scale(1.15) rotate(-6deg)}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body h3{font-size:1.15rem;font-weight:800}.body p{color:var(--mut);font-size:.92rem;line-height:1.45;flex:1}
+.tags{display:flex;gap:6px;margin-top:6px}.tags span{font-size:.75rem;font-weight:800;border-radius:8px;padding:.2em .6em;background:rgba(255,255,255,.08)}
+.go{position:absolute;right:12px;top:98px;width:44px;height:44px;border-radius:50%;background:#fff;color:#141b3d;display:grid;place-items:center;font-weight:900;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+</style>
+<main id="menu"><div class="wrap">
+<section class="hero">
+<div><span class="badge">⭐ Game nổi bật</span><h1>Đấu trí 1-1</h1>
+<p>Hai đội, hai khung câu hỏi riêng. Trả lời đúng để nhân vật 3D ra đòn, đúng 3 câu liên tiếp tung tuyệt chiêu.</p>
+<a class="play" href="#dau-tri">▶ Vào trận</a>
+<div class="feats"><span>4 nhân vật 3D</span><span>Tuyệt chiêu</span><span>Đấu với máy</span></div></div>
+<div class="vs" aria-hidden="true"><span>🛡️</span><b>VS</b><span>🔮</span></div>
+</section>
+<div class="bar"><h2>Game ôn tập 3D<small>Chơi theo 2–4 đội hoặc 1 người đấu với máy</small></h2>
+<div class="chips" role="group" aria-label="Lọc game"><button class="chip" aria-pressed="true" data-f="all">Tất cả</button><button class="chip" aria-pressed="false" data-f="dua">Thi đua</button><button class="chip" aria-pressed="false" data-f="hop">Hợp tác</button><button class="chip" aria-pressed="false" data-f="may">May rủi</button></div></div>
+<div class="grid" id="grid"></div>
+</div></main>
+
+<style>
+.khead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.add{border:0;border-radius:14px;padding:.75em 1.3em;font-weight:900;background:linear-gradient(135deg,#ffc83d,#ff7a59);color:#2a1100;box-shadow:0 5px 0 #a24a22}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.set{border-radius:20px;padding:18px;background:var(--bg2);border:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.set.on{border-color:var(--gold);background:linear-gradient(160deg,#3a2c0c,var(--bg2) 60%)}
+.set h3{font-size:1.1rem;font-weight:800}.set p{color:var(--mut);font-size:.9rem}
+.set .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.set button{border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;padding:.45em .8em;font-weight:700;font-size:.88rem}
+.set button.use{background:#fff;color:#141b3d}
+.on-tag{align-self:flex-start;background:var(--gold);color:#2a1d00;font-weight:900;font-size:.78rem;border-radius:8px;padding:.2em .6em}
+.note{color:var(--mut);font-size:.9rem;margin-top:16px;line-height:1.5}
+</style>
+<main id="kho" hidden><div class="wrap">
+<div class="khead"><h2>Kho đề<small>Chọn một bộ đề, tất cả game sẽ lấy câu hỏi từ bộ đó.</small></h2><button class="add" id="bNew">➕ Tải đề mới</button></div>
+<div class="sets" id="sets"></div>
+<p class="note">Bộ đề lưu trên trình duyệt của máy này. Đổi máy thì cần tải lại đề, nên thầy cô giữ file Word gốc. Mỗi bộ cần ít nhất 5 câu trắc nghiệm 4 đáp án.</p>
+</div></main>
+
+<style>
+#ed{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.6);padding:12px;display:flex;justify-content:center;align-items:center}
+#ed>div{background:#fff9ee;color:#2b2118;border-radius:20px;padding:18px;width:min(900px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#ed h3{font-weight:900;font-size:1.3rem}
+#ed label{font-weight:700;display:flex;flex-direction:column;gap:4px}
+#ed input[type=text],#ed textarea{font:inherit;font-weight:500;width:100%;padding:.5em;border:2px solid #2b2118;border-radius:10px}
+#ed textarea{height:32vh;font-size:.95rem}
+#ed pre{background:#fff;border-radius:10px;padding:10px;white-space:pre-wrap;font-size:.88rem}
+#edmsg{font-weight:700;white-space:pre-wrap}
+#ed .row{display:flex;gap:8px;flex-wrap:wrap}
+#ed .row button{border:2px solid #2b2118;border-radius:10px;padding:.5em 1em;font-weight:800;background:#fff}
+#ed .row button.save{background:#a8231c;color:#fff;border-color:#a8231c}
+</style>
+<div id="ed" hidden role="dialog" aria-label="Soạn bộ đề"><div>
+<h3 id="edtitle">Tải đề mới</h3>
+<label>Tên bộ đề (môn, lớp, bài)<input type="text" id="edname" placeholder="Địa lí 8 – Bài 3" maxlength="60"></label>
+<label>Chọn file Word (.docx), Excel (.xlsx), .csv hoặc .txt<input type="file" id="edfile" accept=".docx,.xlsx,.xls,.csv,.txt"></label>
+<label>hoặc dán câu hỏi vào đây<textarea id="edtext" spellcheck="false"></textarea></label>
+<details><summary><b>Cách trình bày đề</b></summary><pre>Câu 1. Nội dung câu hỏi
+A. Đáp án thứ nhất
+*B. Đáp án đúng (đánh dấu * ở đầu)
+C. Đáp án thứ ba
+D. Đáp án thứ tư
+Giải thích: có thể bỏ qua dòng này
+
+Cũng nhận: dòng "Đáp án: B" sau mỗi câu, bảng cuối đề kiểu "1.B 2.A",
+hoặc trong file Word thì gạch chân / in đậm đáp án đúng.
+Excel: cột Câu hỏi | A | B | C | D | Đáp án (A–D) | Giải thích</pre></details>
+<div id="edmsg" aria-live="polite"></div>
+<div class="row"><button class="save" id="edsave">Lưu và dùng bộ này</button><button id="edcopy">Sao chép nội dung</button><button id="edclose">Đóng</button></div>
+</div></div>
+
+<style>iframe{flex:1;width:100%;border:0;background:#fff}</style>
+<script src="cauhoi-mau.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const GAMES=[
+ {id:'g-race',ic:'🏎️',ten:'Đua xe 3D',mo:'Đúng thì xe lao về đích, sai thì trượt bánh.',loai:'dua',tag:'Thi đua',bg:'linear-gradient(135deg,#ff416c,#ff9a3c)'},
+ {id:'g-boss',ic:'👾',ten:'Đại chiến BOSS',mo:'Cả lớp hợp sức hạ BOSS, sai thì BOSS phản công.',loai:'hop',tag:'Hợp tác',bg:'linear-gradient(135deg,#6a3df0,#b14bf4)'},
+ {id:'g-penalty',ic:'⚽',ten:'Sút phạt đền',mo:'Đúng thì ghi bàn, sai thì thủ môn bắt gọn.',loai:'dua',tag:'Thi đua',bg:'linear-gradient(135deg,#11998e,#38ef7d)'},
+ {id:'g-climb',ic:'🧗',ten:'Chinh phục đỉnh núi',mo:'Đúng leo một bậc, sai trượt một bậc.',loai:'dua',tag:'Thi đua',bg:'linear-gradient(135deg,#2b5876,#4e9fd8)'},
+ {id:'g-tower',ic:'🏗️',ten:'Xây tháp cao',mo:'Đúng thêm một tầng, sai tầng trên cùng sụp.',loai:'dua',tag:'Thi đua',bg:'linear-gradient(135deg,#f7971e,#ffd200)'},
+ {id:'g-treasure',ic:'🎁',ten:'Rương kho báu',mo:'Đúng thì mở rương: thưởng, bom hoặc cướp điểm.',loai:'may',tag:'May rủi',bg:'linear-gradient(135deg,#c0392b,#f1c40f)'}];
+const grid=$('grid');
+GAMES.forEach(g=>{const a=document.createElement('a');a.className='card';a.href='#'+g.id;a.dataset.loai=g.loai;
+ a.innerHTML=`<div class="art" style="background:${g.bg}"><em>${g.ic}</em></div><span class="go" aria-hidden="true">▶</span><div class="body"><h3>${g.ten}</h3><p>${g.mo}</p><div class="tags"><span>${g.tag}</span><span>3D</span></div></div>`;grid.append(a)});
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));
+ grid.querySelectorAll('.card').forEach(k=>k.hidden=c.dataset.f!=='all'&&k.dataset.loai!==c.dataset.f)});
+
+// ===== KHO ĐỀ DÙNG CHUNG (tcai_sets, tcai_active) =====
+// Mỗi câu: [câu hỏi, đáp án đúng, sai, sai, sai, giải thích, (vị trí cố định nếu không xáo)]
+const SAMPLE={id:'mau',name:'Lịch sử – câu mẫu',q:window.CAUHOI_MAU||[]};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+let sets=[];try{sets=JSON.parse(LS.get('tcai_sets'))||[]}catch(e){}
+if(!sets.length){try{const old=JSON.parse(LS.get('dtsu_sets'));if(Array.isArray(old)&&old.length){sets=old;LS.set('tcai_sets',JSON.stringify(sets))}}catch(e){}}
+let memActive=LS.get('tcai_active')||'mau',editing=null,rowsData=null;
+const all=()=>[SAMPLE,...sets];
+const active=()=>all().find(x=>x.id===memActive)||SAMPLE;
+const keep=()=>LS.set('tcai_sets',JSON.stringify(sets));
+function use(id){memActive=id;LS.set('tcai_active',id);paint()}
+function paint(){const a=active();$('pillName').innerHTML='';$('pillName').append('Bộ đề: ',Object.assign(document.createElement('b'),{textContent:`${a.name} (${a.q.length} câu)`}));
+ const box=$('sets');box.innerHTML='';
+ all().forEach(x=>{const d=document.createElement('div');d.className='set'+(x.id===a.id?' on':'');
+  const h=document.createElement('h3');h.textContent=x.name;const p=document.createElement('p');p.textContent=`${x.q.length} câu · ví dụ: ${x.q[0]?.[0]||''}`;
+  const row=document.createElement('div');row.className='row';
+  const btn=(t,cls,f)=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=f;row.append(b);return b};
+  if(x.id===a.id){const t=document.createElement('span');t.className='on-tag';t.textContent='✔ Đang dùng';d.append(t)}else btn('Dùng bộ này','use',()=>use(x.id));
+  if(x.id==='mau')btn('Xem / sao chép',null,()=>openEd(x,true));
+  else{btn('✏️ Sửa',null,()=>openEd(x));let arm=0;const del=btn('🗑 Xoá',null,()=>{if(Date.now()-arm>3000){arm=Date.now();del.textContent='Bấm lần nữa để xoá';setTimeout(()=>del.textContent='🗑 Xoá',3000);return}
+   sets=sets.filter(y=>y.id!==x.id);keep();if(memActive===x.id)use('mau');else paint()})}
+  d.prepend(h);d.append(p,row);box.append(d)})}
+
+const fixed=o=>o.some(x=>/tất cả|cả\s+[abcd]\b|cả (hai|ba|bốn)|đều (đúng|sai)|\b[ABCD] và [ABCD]\b/i.test(x));
+const make=(q,o,c,ex)=>{const r=[q,o[c],...o.filter((_,i)=>i!==c),ex||''];if(fixed(o))r.push(c);return r};
+function parse(text){
+ const items=[],key={};let cur=null,last=null,inKey=false;
+ text=text.replace(/\r/g,'').replace(/\u00a0/g,' ');
+ text=text.replace(/^([ \t]*câu[ \t]*\d+.*?)[ \t]+(?=\*?A[ \t]*[.)][ \t].*[ \t]\*?B[ \t]*[.)])/gim,'$1\n');
+ for(let line of text.split('\n')){line=line.trim();if(!line)continue;
+  if(/^(bảng\s+)?đáp án\s*:?$/i.test(line)){inKey=true;continue}
+  const pairs=[...line.matchAll(/(\d+)\s*[.\-:)]?\s*([ABCD])(?![\p{L}\d])/gu)];
+  if(pairs.length&&line.replace(/(\d+)\s*[.\-:)]?\s*[ABCD](?![\p{L}\d])/gu,'').replace(/[\s,;|]/g,'')===''){pairs.forEach(m=>key[+m[1]]=m[2]);continue}
+  if(inKey)continue;
+  let m;
+  if(m=line.match(/^câu\s*(\d+)\s*[.:)\-]?\s*(.*)$/i)||line.match(/^(\d+)\s*[.)]\s+(.*)$/)){cur={n:+m[1],q:m[2],o:[],mark:[],ex:''};items.push(cur);last='q';continue}
+  if(!cur)continue;
+  if(m=line.match(/^đáp án( đúng)?\s*[:\-]\s*([ABCD])/i)){cur.ans=m[2].toUpperCase();continue}
+  if(m=line.match(/^(giải thích|hướng dẫn)\s*[:\-]\s*(.*)$/i)){cur.ex=m[2];last='ex';continue}
+  if(/^(\*|\[\[)?\s*A\s*[.)]/.test(line)||(cur.o.length&&/^(\*|\[\[)?\s*[BCD]\s*[.)]/.test(line))){
+   for(const part of line.split(/\s+(?=(?:\*|\[\[)?\s*[BCD]\s*[.)]\s)/)){
+    const p=part.match(/^(\*|\[\[)?\s*([ABCD])\s*[.)]\s*(.*)$/);if(!p){if(cur.o.length)cur.o[cur.o.length-1]+=' '+part;continue}
+    let t=p[3],mk=p[1]==='*'||p[1]==='[['||/\[\[|\]\]/.test(t)||/\*$/.test(t);
+    t=t.replace(/\[\[|\]\]/g,'').replace(/^\*|\*$/g,'').trim();cur.o.push(t);cur.mark.push(mk)}
+   last='o';continue}
+  line=line.replace(/\[\[|\]\]/g,'');
+  if(last==='q')cur.q+=' '+line;else if(last==='o')cur.o[cur.o.length-1]+=' '+line;else if(last==='ex')cur.ex+=' '+line}
+ const q=[],bad=[];
+ items.forEach(c=>{c.q=c.q.replace(/\[\[|\]\]/g,'').trim();const marked=c.mark.map((m,i)=>m?i:-1).filter(i=>i>=0);
+  const a=c.ans||key[c.n],idx=a?'ABCD'.indexOf(a):marked.length===1?marked[0]:-1;
+  if(c.o.length!==4||!c.q||c.o.some(x=>!x))bad.push(`Câu ${c.n}: cần đủ câu hỏi và 4 đáp án A–D`);
+  else if(idx<0)bad.push(`Câu ${c.n}: chưa rõ đáp án đúng`);
+  else q.push(make(c.q,c.o,idx,c.ex.trim()))});
+ return{q,bad}}
+function fromRows(rows){const q=[],bad=[];rows.forEach((r,i)=>{r=r.map(x=>String(x??'').trim());if(!r.some(x=>x))return;
+ const c='ABCD'.indexOf((r[5]||'').toUpperCase().replace(/[^A-D]/g,'').charAt(0)||'?');
+ if(r[0]&&r.slice(1,5).every(x=>x)&&c>=0)q.push(make(r[0],r.slice(1,5),c,r[6]));else if(i)bad.push(`Dòng ${i+1}: thiếu nội dung hoặc đáp án A–D`)});return{q,bad}}
+const lib=(src,name)=>window[name]?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.append(e)});
+function preview(){const r=rowsData?fromRows(rowsData):parse($('edtext').value);
+ $('edmsg').textContent=(r.q.length||$('edtext').value||rowsData)?`✅ Đọc được ${r.q.length} câu.`+(r.bad.length?`\n⚠️ ${r.bad.length} chỗ chưa dùng được:\n`+r.bad.slice(0,8).join('\n'):'')+(r.q.length?`\nKiểm tra câu đầu: ${r.q[0][0]} → ${r.q[0][1]}`:''):'';return r}
+$('edtext').oninput=()=>{rowsData=null;preview()};
+$('edfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('edmsg').textContent='Đang đọc file…';rowsData=null;
+ try{const ext=f.name.split('.').pop().toLowerCase();
+  if(ext==='docx'){await lib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','mammoth');
+   const h=(await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()},{styleMap:['u => u']})).value;
+   const doc=new DOMParser().parseFromString(h,'text/html');
+   doc.querySelectorAll('u,strong').forEach(x=>{if(x.textContent.trim()&&!x.parentElement.closest('u,strong')){x.prepend('[[');x.append(']]')}});
+   doc.querySelectorAll('ol').forEach(ol=>[...ol.children].forEach((li,i)=>{if(!/^\s*(\[\[)?\s*\*?\s*(câu|[ABCD]\s*[.)])/i.test(li.textContent)&&ol.children.length===4)li.prepend('ABCD'[i]+'. ')}));
+   doc.querySelectorAll('p,li,tr,h1,h2,h3,h4,br').forEach(x=>x.after('\n'));
+   $('edtext').value=doc.body.textContent.replace(/\[\[(\s*(?:câu\s*\d+)[^\]]*)\]\]/gi,'$1').replace(/\[\[\s*([ABCD]\s*[.)])\s*\]\]/g,'[[$1').replace(/\n{2,}/g,'\n').replace(/\[\[\s*([ABCD]\s*[.)][^\n]*?)\]\]/g,'*$1').replace(/([ABCD]\s*[.)]\s*)\[\[([^\n]*?)\]\]/g,'*$1$2').replace(/\[\[|\]\]/g,'')}
+  else if(ext==='xlsx'||ext==='xls'||ext==='csv'){await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');
+   const wb=ext==='csv'?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer());
+   rowsData=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false});$('edtext').value=''}
+  else $('edtext').value=await f.text();
+  if(!$('edname').value)$('edname').value=f.name.replace(/\.[^.]+$/,'');preview()}
+ catch(err){$('edmsg').textContent='⚠️ Không đọc được file này. Thử dán nội dung vào ô bên dưới.'}};
+const toText=x=>x.q.map((d,i)=>{const o=d.slice(2,5);o.splice(d[6]??0,0,d[1]);return`Câu ${i+1}. ${d[0]}\n`+o.map((t,k)=>(k===(d[6]??0)?'*':'')+'ABCD'[k]+'. '+t).join('\n')+(d[5]?`\nGiải thích: ${d[5]}`:'')}).join('\n\n');
+function openEd(x,view){editing=view?null:x;rowsData=null;$('edtitle').textContent=view?'Xem bộ đề mẫu':x?'Sửa bộ đề':'Tải đề mới';
+ $('edname').value=x&&!view?x.name:'';$('edtext').value=x?toText(x):'';$('edfile').value='';$('edmsg').textContent='';$('ed').hidden=false;if(x)preview()}
+$('bNew').onclick=()=>openEd(null);$('edclose').onclick=()=>$('ed').hidden=true;
+$('edcopy').onclick=()=>{const t=$('edtext').value||toText({q:preview().q});navigator.clipboard.writeText(t).then(()=>$('edmsg').textContent='Đã sao chép.').catch(()=>$('edmsg').textContent='Không sao chép được, hãy bôi đen rồi chép tay.')};
+$('edsave').onclick=()=>{const r=preview();if(r.q.length<5){$('edmsg').textContent+='\nCần ít nhất 5 câu dùng được để lưu.';return}
+ const x={id:editing?editing.id:'d'+Date.now(),name:$('edname').value.trim()||'Bộ đề chưa đặt tên',q:r.q};
+ sets=sets.filter(y=>y.id!==x.id).concat(x);const ok=keep();use(x.id);
+ if(ok)$('ed').hidden=true;else $('edmsg').textContent='Trình duyệt này không cho lưu lâu dài. Bấm "Sao chép nội dung" để giữ đề.'};
+
+// ===== ĐIỀU HƯỚNG =====
+const back=$('back'),tabs=$('tabs');
+function route(){let h=location.hash.slice(1);if(h==='bank')h='kho-de';
+ const src=h==='dau-tri'?'dau-tri.html':h.startsWith('g-')?'eduplay.html#'+h:null;
+ document.querySelector('iframe')?.remove();$('ed').hidden=true;
+ $('menu').hidden=!!src||h==='kho-de';$('kho').hidden=h!=='kho-de';back.hidden=!src;tabs.hidden=!!src;
+ tabs.querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.t===(h==='kho-de'?'kho-de':'menu')));
+ tabs.querySelectorAll('a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));
+ if(src){const f=document.createElement('iframe');f.allow='fullscreen; clipboard-write; autoplay';f.allowFullscreen=true;f.title='Trò chơi';f.src=src;document.body.append(f)}}
+addEventListener('hashchange',route);back.onclick=()=>location.hash='menu';paint();route();
+</script>
+</body>
+</html>
