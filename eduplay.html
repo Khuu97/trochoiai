@@ -941,32 +941,77 @@ climb:{name:'Chinh phục đỉnh núi',ic:'🧗',desc:'Đúng lên một bậc,
   $('#gname').textContent=$('#trail').selectedOptions[0].textContent;
   s.background=new THREE.Color(sky);
   const width=Math.max(Math.min(32,Math.max(14,7*$('#stage3d').clientWidth/$('#stage3d').clientHeight)),goal*1.95),step=width/goal,rise=4.1/goal;
-  const point=(i,l)=>new THREE.Vector3(-width/2+i*step,i*rise,(l-(n-1)/2)*3.35);
+  const depth=n*3.35+.8;
+  const point=(i,l)=>new THREE.Vector3(-width/2+i*step,
+    i*rise+.21*Math.sin(i*1.75),(l-(n-1)/2)*3.35+.42*Math.sin(i*1.45));
   g.point=point;
+  g.hazard=i=>i>0&&i<goal&&i%3===2;
   const cone=(r,h,c,x,y,z)=>s.add(M(new THREE.ConeGeometry(r,h,7),c,x,y,z));
   for(let i=-14;i<=14;i++){
    const x=i*4.7,h=7+4*Math.sin(i*3.7)**2,z=-12-Math.abs(i%3);
    cone(6,h,peak,x,-9+h/2,z);
-   cone(1.55,h*.26,'#fff3ef',x,-9+h*.87,z);
+   cone(1.55,h*.26,theme===1?'#ffcf97':'#fff3ef',x,-9+h*.87,z)
   }
-  for(let i=0;i<=goal;i++){
-   const {x,y}=point(i,0);
-   const depth=n*3.35+.8;
-   s.add(M(Bx(step+.01,12+y,depth),rock,x,(y-12)/2,0));
-   s.add(M(Bx(step,.22,depth),cap,x,y-.11,0));
-   for(const sign of [-1,1]){
-     const z=sign*(depth/2-.44);
-     if((i+(sign+1)/2)%3===0){
-       for(let j=0;j<3;j++)cone(.46-.08*j,.94,theme===0&&j===2?cap:tree,x+.23,y+.46+j*.31,z)
-     }else s.add(M(new THREE.DodecahedronGeometry(.32),rock,x,y,z))
-   }
+  // A continuous ridge with a faceted cliff below the paths.
+  function strip(rows,color){
+    const xyz=[];
+    for(let j=1;j<rows.length;j++){
+      const [a,b]=rows[j-1],[c,d]=rows[j];
+      for(const v of [a,b,c,c,b,d])xyz.push(v.x,v.y,v.z)
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));geo.computeVertexNormals();
+    const mesh=M(geo,color);mesh.material.side=THREE.DoubleSide;s.add(mesh)
   }
+  const steps=Array.from({length:goal*4+5},(_,j)=>(j-2)/4);
+  const ridge=steps.map(i=>{
+    const v=point(i,(n-1)/2);v.y-=.08;
+    return [v.clone().add(new THREE.Vector3(0,0,-depth/2)),v.clone().add(new THREE.Vector3(0,0,depth/2))]
+  });
+  strip(ridge,cap);
+  strip(ridge.map(([,v],j)=>[v,new THREE.Vector3(v.x,-9,v.z+1+Math.cos(j*2))]),rock);
+  for(const i of steps.filter(i=>Number.isInteger(i))){
+    const {x,y,z}=point(i,0);
+    for(let j=0;j<3;j++)cone(.58-.12*j,1.12,theme===0&&j===2?cap:tree,x-.3,y+.4+j*.39,z-1.48);
+    const v=point(i,n-1);
+    s.add(M(new THREE.DodecahedronGeometry(.44),rock,x+.3,y-.22,v.z+1.97))
+  }
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const particles=new THREE.BufferGeometry(),coords=new Float32Array(3*(theme===0?300:145));
+  for(let i=0;i<coords.length;i+=3){
+    coords[i]=Math.random()*54-27;coords[i+1]=Math.random()*19-4;coords[i+2]=Math.random()*18-9
+  }
+  const attr=new THREE.BufferAttribute(coords,3);particles.setAttribute('position',attr);
+  const weather=new THREE.Points(particles,new THREE.PointsMaterial({
+    color:['#ffffff','#ffdb8c','#eaffbf'][theme],size:theme===0?3:2,sizeAttenuation:false,
+    transparent:true,opacity:.84,depthWrite:false
+  }));
+  weather.frustumCulled=false;weather.visible=!reduced;s.add(weather);
+  g.pulse=(time,dt)=>{
+    if(reduced)return;
+    for(let i=0;i<coords.length;i+=3){
+      coords[i]+=dt*((theme===1?3:.6)+Math.sin(time+i));
+      coords[i+1]-=dt*(theme===0?1.7:theme===1?.35:1);
+      if(coords[i]>27)coords[i]-=54;
+      if(coords[i+1]<-4)coords[i+1]+=19
+    }
+    attr.needsUpdate=true
+  };
   g.teams.forEach((t,l)=>{
+    const band=(lo,hi,color,offset)=>strip(steps.map(i=>{
+      const a=point(i,l);a.y+=offset;
+      const b=a.clone();a.z+=lo;b.z+=hi;return [a,b]
+    }),color);
+    band(-.77,.77,theme===0?'#94b7ce':'#c99c6b',0);
+    band(.77,.91,t.color,.008);
     for(let i=0;i<=goal;i++){
      const {x,y,z}=point(i,l);
-     s.add(M(Bx(step,.04,1.82),theme===0?'#a4c6dc':'#c59c71',x,y+.01,z));
-     s.add(M(Bx(step,.05,.115),t.color,x,y+.02,z+.88));
-     s.add(M(Cy(.28,.06,8),t.color,x,y+.04,z));
+     s.add(M(Cy(.25,.06,8),t.color,x,y+.04,z));
+     if(g.hazard(i)){
+       const v=point(i-.42,l);
+       for(let j=-1;j<=1;j++)s.add(M(new THREE.OctahedronGeometry(.32),rock,v.x,v.y+.13,v.z+j*.42));
+       s.add(M(Cy(.13,.53,6),'#ff642e',v.x,v.y+.21,v.z-.78))
+     }
     }
     const end=point(goal,l);
     s.add(M(Cy(.04,2.35), '#25324a',end.x+.55+l*.24,end.y+1.18,end.z-.45),
@@ -999,14 +1044,23 @@ climb:{name:'Chinh phục đỉnh núi',ic:'🧗',desc:'Đúng lên một bậc,
  status:()=> 'Vòng '+Math.max(1,Math.ceil(G.asked/G.teams.length))+'/'+G.rounds+' · Đỉnh '+G.goal+' bậc',
  async react(ok,t){
   const p=t.obj,start=p.position.clone(),next=Math.max(0,t.prog+(ok?1:-1)),end=G.point(next,G.cur);
+  const hazard=G.hazard(t.prog+1);
+  const stone=hazard?M(new THREE.DodecahedronGeometry(.38),'#594e52'):null;
+  if(stone)R.scene.add(stone);
   await anim(850,q=>{
     const k=ease(q),arc=Math.sin(q*Math.PI);
-    p.position.lerpVectors(start,end,k);p.position.y+=arc*(ok?.66:.28);
+    p.position.lerpVectors(start,end,k);p.position.y+=arc*(ok?(hazard?1.25:.66):.28);
+    if(stone){
+      const v=G.point(t.prog+1-1.55*q,G.cur);
+      stone.position.set(v.x,v.y+.4+.16*Math.abs(Math.sin(3*q*Math.PI)),v.z+.34);
+      stone.rotation.z=9*q
+    }
     p.rotation.z=(ok?-.19:.46)*arc;
     t.feet.forEach((foot,i)=>foot.position.x=.055+(i?1:-1)*Math.sin(4*Math.PI*q)*.18)
   });
+  if(stone){R.scene.remove(stone);stone.geometry.dispose();stone.material.dispose()}
   t.prog=next;updateHud();
-  setHint(next===G.goal?'Đã chạm cờ!':ok?'Lên 1 bậc':start.x===end.x?'Đang ở chân núi':'Lùi 1 bậc');
+  setHint(next===G.goal?'Đã chạm cờ!':ok?(hazard?'Vượt đá lăn · +1 bậc':'Lên 1 bậc'):start.x===end.x?'Đang ở chân núi':'Lùi 1 bậc');
   await sleep(700);setHint('')
  },
  check:()=>G.asked%G.teams.length===0&&(G.teams.some(t=>t.prog>=G.goal)||!G.pool.length)},
@@ -1428,6 +1482,7 @@ function ask(g,q,t){
     const ov=$('#overlay');ov.textContent='';
     const box=el('div','qbox');
     const qh=el('div','qh');const who=el('span');const dot=el('span','dot');dot.style.background=t.color;who.append(dot,document.createTextNode(t.name+(t.hero?' · '+t.hero:'')+(t.bot?' (BOT)':'')));
+    if(g.key==='climb'&&g.hazard(t.prog+1))who.append(' · Đá lăn phía trước');
     const {seconds,hint}=raidTurn(g);if(hint)who.append(' · '+hint);
     const tmTxt=el('span',null,seconds+'s');qh.append(who,el('span',null,'Câu '+g.asked),tmTxt);
     const tm=el('div','tm'),bar=el('i');tm.append(bar);
