@@ -19,12 +19,10 @@ button{font:inherit;cursor:pointer}
 </style>
 </head>
 <body>
-
 <style>
 header{display:flex;align-items:center;gap:10px;padding:8px 16px;background:rgba(11,16,38,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:relative;z-index:2;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.25rem;margin-right:8px}
-.logo i{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:1.2rem;background:linear-gradient(135deg,#ff5f6d,#ffc371)}
-.logo span{background:linear-gradient(90deg,#ffc83d,#ff7a59);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo img{width:clamp(42px,4.5vw,78px)}.logo{font-style:italic;font-size:clamp(18px,2vw,34px);gap:6px}
 nav{display:flex;gap:4px}
 nav a{font-weight:800;padding:.5em 1em;border-radius:999px;color:var(--mut)}
 nav a[aria-current=page]{background:rgba(255,255,255,.14);color:#fff}
@@ -34,60 +32,67 @@ nav a[aria-current=page]{background:rgba(255,255,255,.14);color:#fff}
 @media(max-width:640px){.logo b{display:none}.pill{max-width:100%;order:9;margin-left:0}}
 </style>
 <header>
-<a class="logo" href="#menu"><i>🎮</i><b>Trò chơi <span>AI</span></b></a>
+<a class="logo" href="#menu" aria-label="Trò chơi AI"><img src="art/logo.svg" alt=""><b>Trò chơi AI</b></a>
 <button id="back" hidden>← Tất cả game</button>
-<nav id="tabs"><a href="#menu" data-t="menu">🎮 Trò chơi</a><a href="#kho-de" data-t="kho-de">📚 Kho đề</a></nav>
-<a class="pill" href="#kho-de" id="pill" title="Bộ đề đang dùng cho mọi game">📘 <span id="pillName"></span></a>
+<nav id="tabs"><a href="#menu" data-t="menu">Trò chơi</a><a href="#kho-de" data-t="kho-de">Kho đề</a><button id="help">Hướng dẫn</button></nav>
+<a class="pill" href="#kho-de" id="pill" title="Bộ đề đang dùng cho mọi game"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg> <span id="pillName"></span></a>
+<button id="sound" aria-label="Âm thanh menu" title="Âm thanh menu" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg></button>
+<button id="full" title="Toàn màn hình" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
 </header>
-
 <style>
 main{flex:1;overflow:auto;position:relative}
 main::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 500px at 10% -10%,#3b2a8a 0,transparent 60%),radial-gradient(700px 500px at 100% 10%,#8a2a5a 0,transparent 55%),radial-gradient(800px 600px at 50% 120%,#0f5a6e 0,transparent 60%),var(--bg)}
 .wrap{max-width:1140px;margin:auto;padding:24px 18px 50px}
-.hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:18px;border-radius:28px;padding:34px;background:linear-gradient(135deg,#a8231c 0%,#e0532a 55%,#ffb03b 100%);box-shadow:0 20px 50px rgba(224,83,42,.35)}
-.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.12)}
-.badge{display:inline-block;background:rgba(0,0,0,.25);border-radius:999px;padding:.3em .9em;font-weight:800;font-size:.85rem;margin-bottom:12px}
-.hero h1{font-size:clamp(2rem,4.5vw,3.3rem);font-weight:900;line-height:1.05;text-shadow:0 3px 0 rgba(0,0,0,.18)}
-.hero p{margin:12px 0 20px;font-size:1.05rem;color:#fff3e6;max-width:34em;line-height:1.5}
-.play{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#a8231c;font-weight:900;font-size:1.15rem;border-radius:16px;padding:.75em 1.4em;box-shadow:0 6px 0 #7d140f;transition:transform .12s}
-.play:hover{transform:translateY(-2px)}
-.vs{position:relative;z-index:1;display:flex;justify-content:center;align-items:center;gap:6px;font-size:clamp(3.5rem,9vw,6.5rem)}
-.vs span{filter:drop-shadow(0 8px 10px rgba(0,0,0,.3));animation:bob 2.4s ease-in-out infinite}.vs span:last-child{animation-delay:1.2s}
-.vs b{font-size:.45em;font-weight:900;background:#2a0f0a;border-radius:16px;padding:.1em .35em;transform:rotate(-8deg)}
-@keyframes bob{50%{transform:translateY(-10px)}}
-.feats{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.feats span{background:rgba(255,255,255,.18);border-radius:10px;padding:.35em .75em;font-weight:700;font-size:.85rem}
-@media(max-width:760px){.hero{grid-template-columns:1fr;padding:24px}.vs{order:-1}}
-.bar{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:32px 0 14px}
-h2{font-size:1.5rem;font-weight:900}h2 small{display:block;font-size:.9rem;font-weight:500;color:var(--mut);margin-top:2px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font-weight:700;font-size:.9rem;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--mut);border-radius:999px;padding:.45em 1em}
-.chip[aria-pressed=true]{background:#fff;color:#141b3d}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
-.card{position:relative;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);transition:transform .18s,box-shadow .18s}
-.card:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(0,0,0,.45)}
-.art{height:130px;display:grid;place-items:center;font-size:4rem;position:relative;overflow:hidden}
-.art::before{content:"";position:absolute;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.16);top:-60px;right:-40px}
-.art em{position:relative;font-style:normal;filter:drop-shadow(0 6px 6px rgba(0,0,0,.3));transition:transform .2s}
-.card:hover .art em{transform:scale(1.15) rotate(-6deg)}
-.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
-.body h3{font-size:1.15rem;font-weight:800}.body p{color:var(--mut);font-size:.92rem;line-height:1.45;flex:1}
-.tags{display:flex;gap:6px;margin-top:6px}.tags span{font-size:.75rem;font-weight:800;border-radius:8px;padding:.2em .6em;background:rgba(255,255,255,.08)}
-.go{position:absolute;right:12px;top:98px;width:44px;height:44px;border-radius:50%;background:#fff;color:#141b3d;display:grid;place-items:center;font-weight:900;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+header{padding:0 2.4%;background:#080b18;border-color:#793bdd;gap:1vw}
+header button,nav a{border:none;background:none;font-weight:700;color:white;padding:.5em}
+header svg{width:1.5em;fill:none;stroke:currentColor;stroke-width:1.8;vertical-align:middle;flex:none}
+nav{font-size:clamp(15px,1.34vw,24px);gap:1vw}
+nav a[aria-current=page],.chip[aria-pressed=true],.play{background:linear-gradient(155deg,#b747ff,#540ee8);color:white;box-shadow:inset 0 1px 3px #ffffff70,0 3px 18px #783aff44}
+nav a[aria-current=page]{clip-path:polygon(9% 0,100% 0,91% 100%,0 100%);border-radius:0;padding-inline:1.2em}
+.pill{max-width:27vw;border:1px solid #a17af2;border-radius:10px;font-size:clamp(14px,1.15vw,21px)}
+#pillName{overflow:hidden;text-overflow:ellipsis}.pill b{color:white}
+#sound[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+#menu{background:#060813}
+#menu .wrap{max-width:1920px;padding:0 2.4% .8%}
+.hero{margin:0 -2.52%;background:linear-gradient(90deg,#040816 2%,#050819bb 26%,transparent 50%),url(art/duel.svg) center 22%/cover;min-height:clamp(195px,16.6vw,328px);padding:2% 3.6%;display:flex;flex-direction:column;justify-content:center}
+.hero h1{font-size:clamp(32px,4.15vw,80px);font-style:italic;letter-spacing:-.045em;font-weight:900;text-shadow:0 4px 14px #050516}
+.hero h1:after{content:"";display:block;width:7em;height:.12em;background:linear-gradient(90deg,#4f43ff,#da4eff,#7433ff);clip-path:polygon(0 100%,37% 12%,40% 40%,70% 0,100% 50%,65% 48%,29% 100%,33% 60%);margin-bottom:.42em}
+.hero a,.hero button{display:inline-block;font:800 clamp(16px,1.52vw,30px) 'Be Vietnam Pro',system-ui;border-radius:40px;padding:.55em 1.35em;border:2px solid #cd86ff;color:white}
+.hero button{margin-left:1vw;background:#080b19cf}
+.bar,.card{display:flex;justify-content:space-between;align-items:center}
+.bar{margin:1.1vw 0;gap:10px;flex-wrap:wrap}
+h2{font-size:1.5rem;font-weight:900}h2 small{display:block;font-size:.9rem;font-weight:500;color:var(--mut)}
+.bar h2{font-size:clamp(22px,2.4vw,44px);letter-spacing:-.04em}
+.bar h2:before{content:"";display:inline-block;background:linear-gradient(#b13aff,#5829ff);width:.32em;height:.9em;transform:skew(-22deg);margin:0 .4em 0 .2em}
+.chips{display:flex;gap:.8vw;flex-wrap:wrap}
+.chip{font-weight:700;font-size:clamp(14px,1.17vw,22px);border:1px solid #a783e5;background:#0b0e1e;color:white;border-radius:9px;padding:.45em 1.2em}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1vw}
+.card{position:relative;overflow:hidden;aspect-ratio:2.27;border-radius:16px;border:1px solid #a67eea;padding:3%;align-items:end;background:#171c32;transition:transform .2s}
+.card img,.card:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 23%}
+.card:after{content:"";background:linear-gradient(transparent 48%,#030519ec)}
+.card h3,.go{z-index:1}.card h3{font-size:min(1.86vw,36px);font-weight:900;letter-spacing:-.04em;font-style:italic;text-shadow:0 2px 5px black}
+.go{border:2px solid #cf80ff;border-radius:50%;background:#060715cf;font-size:clamp(14px,1.1vw,24px);padding-left:.12em;width:2.15em;aspect-ratio:1;display:grid;place-items:center}
+.go:after,.play:after{content:"";display:inline-block;border-left:.78em solid white;border-block:.5em solid transparent;vertical-align:-.09em}.play:after{margin-left:.35em;border-width:.4em 0 .4em .65em;vertical-align:0}
+.card:hover{transform:translateY(-3px);box-shadow:0 0 18px #994cff88}
+header button:hover,.hero a:hover,.hero button:hover,.chip:hover,.card:hover .go{background:#7228ed}
+dialog{margin:auto;width:min(92%,600px);padding:24px;border:1px solid #9460ed;border-radius:18px;background:#10152b;color:white;line-height:1.6}
+dialog::backdrop{background:#020417cc}dialog p{margin:12px 0}dialog button{padding:7px 20px;border-radius:8px}
+@media(max-width:950px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card h3{font-size:2.8vw}header{gap:2px}.pill{max-width:22vw}.hero{background-position:60% 30%}}
+@media(max-width:760px){.logo b{display:none}header{justify-content:space-between}nav{font-size:14px}#sound,#full{padding:4px}.pill{max-width:95%;order:9;margin:0 auto 5px}.bar{margin:16px 0}.chip{padding:.55em .65em}.chips{gap:6px}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.card h3{font-size:5.4vw}.hero{background:linear-gradient(transparent 25%,#07091af5 80%),url(art/duel.svg) right top/135% auto no-repeat;min-height:62vw;justify-content:end;padding-bottom:16px}.hero h1{font-size:8vw}.hero a,.hero button{font-size:14px}.card{border-radius:12px}nav a,nav button{padding:.45em .28em}}
+@media(max-width:390px){nav{font-size:12px}.chip{font-size:12px}.logo img{width:32px}}
 </style>
 <main id="menu"><div class="wrap">
 <section class="hero">
-<div><span class="badge">⭐ Game nổi bật</span><h1>Đấu trí 1-1</h1>
-<p>Hai đội, hai khung câu hỏi riêng. Trả lời đúng để nhân vật 3D ra đòn, đúng 3 câu liên tiếp tung tuyệt chiêu.</p>
-<a class="play" href="#dau-tri">▶ Vào trận</a>
-<div class="feats"><span>4 nhân vật 3D</span><span>Tuyệt chiêu</span><span>Đấu với máy</span></div></div>
-<div class="vs" aria-hidden="true"><span>🛡️</span><b>VS</b><span>🔮</span></div>
+<h1>ĐẤU TRÍ 1 VS 1</h1>
+<div><a class="play" href="#dau-tri">Chơi ngay </a><button id="rules">Luật chơi</button></div>
 </section>
-<div class="bar"><h2>Game ôn tập 3D<small>Chơi theo 2–4 đội hoặc 1 người đấu với máy</small></h2>
+<div class="bar"><h2>Thư viện trò chơi</h2>
 <div class="chips" role="group" aria-label="Lọc game"><button class="chip" aria-pressed="true" data-f="all">Tất cả</button><button class="chip" aria-pressed="false" data-f="dua">Thi đua</button><button class="chip" aria-pressed="false" data-f="hop">Hợp tác</button><button class="chip" aria-pressed="false" data-f="may">May rủi</button></div></div>
 <div class="grid" id="grid"></div>
 </div></main>
 
+<dialog id="guide" aria-labelledby="guideTitle"><h2 id="guideTitle"></h2><div id="guideText"></div><form method="dialog"><button>Đóng</button></form></dialog>
 <style>
 .khead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .add{border:0;border-radius:14px;padding:.75em 1.3em;font-weight:900;background:linear-gradient(135deg,#ffc83d,#ff7a59);color:#2a1100;box-shadow:0 5px 0 #a24a22}
@@ -106,7 +111,6 @@ h2{font-size:1.5rem;font-weight:900}h2 small{display:block;font-size:.9rem;font-
 <div class="sets" id="sets"></div>
 <p class="note">Bộ đề lưu trên trình duyệt của máy này. Đổi máy thì cần tải lại đề, nên thầy cô giữ file Word gốc. Mỗi bộ cần ít nhất 5 câu trắc nghiệm 4 đáp án.</p>
 </div></main>
-
 <style>
 #ed{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.6);padding:12px;display:flex;justify-content:center;align-items:center}
 #ed>div{background:#fff9ee;color:#2b2118;border-radius:20px;padding:18px;width:min(900px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px}
@@ -131,31 +135,56 @@ A. Đáp án thứ nhất
 C. Đáp án thứ ba
 D. Đáp án thứ tư
 Giải thích: có thể bỏ qua dòng này
-
 Cũng nhận: dòng "Đáp án: B" sau mỗi câu, bảng cuối đề kiểu "1.B 2.A",
 hoặc trong file Word thì gạch chân / in đậm đáp án đúng.
 Excel: cột Câu hỏi | A | B | C | D | Đáp án (A–D) | Giải thích</pre></details>
 <div id="edmsg" aria-live="polite"></div>
 <div class="row"><button class="save" id="edsave">Lưu và dùng bộ này</button><button id="edcopy">Sao chép nội dung</button><button id="edclose">Đóng</button></div>
 </div></div>
-
 <style>iframe{flex:1;width:100%;border:0;background:#fff}</style>
 <script src="cauhoi-mau.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const GAMES=[
- {id:'g-race',ic:'🏎️',ten:'Đua xe 3D',mo:'Đúng thì xe lao về đích, sai thì trượt bánh.',loai:'dua',tag:'Thi đua',bg:'linear-gradient(135deg,#ff416c,#ff9a3c)'},
- {id:'g-boss',ic:'👾',ten:'Đại chiến BOSS',mo:'Cả lớp hợp sức hạ BOSS, sai thì BOSS phản công.',loai:'hop',tag:'Hợp tác',bg:'linear-gradient(135deg,#6a3df0,#b14bf4)'},
- {id:'g-penalty',ic:'⚽',ten:'Sút phạt đền',mo:'Đúng thì ghi bàn, sai thì thủ môn bắt gọn.',loai:'dua',tag:'Thi đua',bg:'linear-gradient(135deg,#11998e,#38ef7d)'},
- {id:'g-climb',ic:'🧗',ten:'Chinh phục đỉnh núi',mo:'Đúng leo một bậc, sai trượt một bậc.',loai:'dua',tag:'Thi đua',bg:'linear-gradient(135deg,#2b5876,#4e9fd8)'},
- {id:'g-tower',ic:'🏗️',ten:'Xây tháp cao',mo:'Đúng thêm một tầng, sai tầng trên cùng sụp.',loai:'dua',tag:'Thi đua',bg:'linear-gradient(135deg,#f7971e,#ffd200)'},
- {id:'g-treasure',ic:'🎁',ten:'Rương kho báu',mo:'Đúng thì mở rương: thưởng, bom hoặc cướp điểm.',loai:'may',tag:'May rủi',bg:'linear-gradient(135deg,#c0392b,#f1c40f)'}];
+ {id:'g-race',ten:'Đua xe 3D',mo:'Đúng thì xe lao về đích, sai thì trượt bánh.',loai:'dua'},
+ {id:'g-boss',ten:'Đại chiến Boss',mo:'Cả lớp hợp sức hạ BOSS, sai thì BOSS phản công.',loai:'hop'},
+ {id:'g-penalty',ten:'Sút phạt đền',mo:'Đúng thì ghi bàn, sai thì thủ môn bắt gọn.',loai:'dua'},
+ {id:'g-climb',ten:'Chinh phục đỉnh núi',mo:'Đúng leo một bậc, sai trượt một bậc.',loai:'dua'},
+ {id:'g-tower',ten:'Xây tháp cao',mo:'Đúng thêm một tầng, sai tầng trên cùng sụp.',loai:'dua'},
+ {id:'g-treasure',ten:'Rương kho báu',mo:'Đúng thì mở rương: thưởng, bom hoặc cướp điểm.',loai:'may'}];
 const grid=$('grid');
 GAMES.forEach(g=>{const a=document.createElement('a');a.className='card';a.href='#'+g.id;a.dataset.loai=g.loai;
- a.innerHTML=`<div class="art" style="background:${g.bg}"><em>${g.ic}</em></div><span class="go" aria-hidden="true">▶</span><div class="body"><h3>${g.ten}</h3><p>${g.mo}</p><div class="tags"><span>${g.tag}</span><span>3D</span></div></div>`;grid.append(a)});
+ a.title=g.mo;
+ a.innerHTML=`<img src="art/${g.id}.svg" alt=""><h3>${g.ten}</h3><span class="go" aria-hidden="true"></span>`;
+ grid.append(a)
+});
+function guide(duel){
+ $('guideTitle').textContent=duel?'Đấu trí 1 VS 1':'Hướng dẫn chơi';
+ $('guideText').innerHTML=duel?
+ '<p>Chọn nhân vật và đấu với máy hoặc đội bạn. Mỗi bên có câu hỏi riêng, 20 giây mỗi câu.</p><p>Trả lời đúng càng nhanh, đòn đánh càng mạnh. Đúng 3 câu liên tiếp để tung tuyệt chiêu. Sai hoặc hết giờ sẽ bị phản đòn.</p><p>Hạ đối thủ hoặc giữ tỉ lệ máu cao hơn sau 3 phút để thắng.</p>':
+ '<p>Chọn bộ câu hỏi trong Kho đề rồi mở một trò chơi. Bấm “Tất cả game” để quay lại.</p>'+GAMES.map(g=>`<p><b>${g.ten}</b> · ${g.mo}</p>`).join('');
+ $('guide').showModal()
+}
+$('rules').onclick=()=>guide(true);
+$('help').onclick=()=>guide(false);
+$('full').hidden=!document.fullscreenEnabled;
+$('full').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{alert('Trình duyệt chưa cho phép toàn màn hình.')}
+};
+let audio;
+$('sound').onclick=()=> $('sound').setAttribute('aria-pressed',$('sound').getAttribute('aria-pressed')!=='true');
+document.addEventListener('click',e=>{
+ if(!e.target.closest('header button, #menu button, #menu a')||$('sound').getAttribute('aria-pressed')!=='true'||!window.AudioContext)return;
+ audio??=new AudioContext();
+ const osc=audio.createOscillator(),gain=audio.createGain();
+ osc.connect(gain).connect(audio.destination);
+ gain.gain.value=.035;
+ gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.075);
+ osc.start();osc.stop(audio.currentTime+.08)
+});
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));
  grid.querySelectorAll('.card').forEach(k=>k.hidden=c.dataset.f!=='all'&&k.dataset.loai!==c.dataset.f)});
-
 // ===== KHO ĐỀ DÙNG CHUNG (tcai_sets, tcai_active) =====
 // Mỗi câu: [câu hỏi, đáp án đúng, sai, sai, sai, giải thích, (vị trí cố định nếu không xáo)]
 const SAMPLE={id:'mau',name:'Lịch sử – câu mẫu',q:window.CAUHOI_MAU||[]};
@@ -167,7 +196,7 @@ const all=()=>[SAMPLE,...sets];
 const active=()=>all().find(x=>x.id===memActive)||SAMPLE;
 const keep=()=>LS.set('tcai_sets',JSON.stringify(sets));
 function use(id){memActive=id;LS.set('tcai_active',id);paint()}
-function paint(){const a=active();$('pillName').innerHTML='';$('pillName').append('Bộ đề: ',Object.assign(document.createElement('b'),{textContent:`${a.name} (${a.q.length} câu)`}));
+function paint(){const a=active();$('pillName').innerHTML='';$('pillName').append(Object.assign(document.createElement('b'),{textContent:`${a.name} (${a.q.length} câu)`}));
  const box=$('sets');box.innerHTML='';
  all().forEach(x=>{const d=document.createElement('div');d.className='set'+(x.id===a.id?' on':'');
   const h=document.createElement('h3');h.textContent=x.name;const p=document.createElement('p');p.textContent=`${x.q.length} câu · ví dụ: ${x.q[0]?.[0]||''}`;
@@ -178,7 +207,6 @@ function paint(){const a=active();$('pillName').innerHTML='';$('pillName').appen
   else{btn('✏️ Sửa',null,()=>openEd(x));let arm=0;const del=btn('🗑 Xoá',null,()=>{if(Date.now()-arm>3000){arm=Date.now();del.textContent='Bấm lần nữa để xoá';setTimeout(()=>del.textContent='🗑 Xoá',3000);return}
    sets=sets.filter(y=>y.id!==x.id);keep();if(memActive===x.id)use('mau');else paint()})}
   d.prepend(h);d.append(p,row);box.append(d)})}
-
 const fixed=o=>o.some(x=>/tất cả|cả\s+[abcd]\b|cả (hai|ba|bốn)|đều (đúng|sai)|\b[ABCD] và [ABCD]\b/i.test(x));
 const make=(q,o,c,ex)=>{const r=[q,o[c],...o.filter((_,i)=>i!==c),ex||''];if(fixed(o))r.push(c);return r};
 function parse(text){
@@ -241,13 +269,12 @@ $('edsave').onclick=()=>{const r=preview();if(r.q.length<5){$('edmsg').textConte
  const x={id:editing?editing.id:'d'+Date.now(),name:$('edname').value.trim()||'Bộ đề chưa đặt tên',q:r.q};
  sets=sets.filter(y=>y.id!==x.id).concat(x);const ok=keep();use(x.id);
  if(ok)$('ed').hidden=true;else $('edmsg').textContent='Trình duyệt này không cho lưu lâu dài. Bấm "Sao chép nội dung" để giữ đề.'};
-
 // ===== ĐIỀU HƯỚNG =====
 const back=$('back'),tabs=$('tabs');
 function route(){let h=location.hash.slice(1);if(h==='bank')h='kho-de';
  const src=h==='dau-tri'?'dau-tri.html':h.startsWith('g-')?'eduplay.html#'+h:null;
- document.querySelector('iframe')?.remove();$('ed').hidden=true;
- $('menu').hidden=!!src||h==='kho-de';$('kho').hidden=h!=='kho-de';back.hidden=!src;tabs.hidden=!!src;
+ $('guide').close();$('sound').hidden=!!src; document.querySelector('iframe')?.remove();$('ed').hidden=true;
+ $('menu').hidden=!!src||h==='kho-de';$('kho').hidden=h!=='kho-de';back.hidden=!src;tabs.hidden=!!src; if(!src&&h!=='kho-de')$('menu').scrollTop=0;
  tabs.querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.t===(h==='kho-de'?'kho-de':'menu')));
  tabs.querySelectorAll('a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));
  if(src){const f=document.createElement('iframe');f.allow='fullscreen; clipboard-write; autoplay';f.allowFullscreen=true;f.title='Trò chơi';f.src=src;document.body.append(f)}}
