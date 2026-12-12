@@ -481,10 +481,49 @@ function shoot(from,to,c,dur,size,arrow,done){const geo=arrow?new THREE.ConeGeom
   fxm(new THREE.IcosahedronGeometry(.13*size,0),c,orb.position.x,orb.position.y+(Math.random()-.5)*.15,orb.position.z,.25,(m,q)=>{m.scale.setScalar(1-q);m.material.opacity=.7*(1-q)},1.5)},()=>{S.remove(orb);done()})}
 function number(x,text){const v=new THREE.Vector3(x,2.5,0).project(cam),g=document.getElementById('game'),r=g.getBoundingClientRect(),e=document.createElement('div');
  e.className='dmg';e.textContent=text;e.style.left=(v.x+1)/2*innerWidth-r.left+'px';e.style.top=Math.max(90,(1-v.y)/2*innerHeight-r.top)+'px';g.append(e);setTimeout(()=>e.remove(),1000)}
+// Chỉ tạo hiệu ứng, không xử lý sát thương ở đây.
+function signature(hero,origin,x,c){
+ if(motion.matches)return;
+ if(hero==='Knight'){
+  const dome=fxm(new THREE.SphereGeometry(1.54,12,8),c,origin,1.2,0,1.55,(m,k)=>{
+   m.rotation.y=2*k;m.material.opacity=.38*Math.sin(Math.PI*k);
+  });
+  dome.material.wireframe=true;
+  for(const y of [.3,1.1,1.9])ring(origin,y,'#ffe494',1.25,true,.95);
+ }else if(hero==='Barbarian'){
+  for(let j=0;j<12;j++){
+   const angle=j*Math.PI/6;
+   const shard=fxm(new THREE.ConeGeometry(.23,1.5,5),j%2?c:'#ff512d',x,0,0,.86,(m,k)=>{
+    const r=.55+2.1*k;
+    m.position.set(x+r*Math.cos(angle),.62*Math.sin(Math.PI*k),r*Math.sin(angle));
+    m.scale.y=Math.sin(Math.PI*k);m.material.opacity=1-k*k
+   });
+   shard.rotation.z=-.48*Math.cos(angle)
+  }
+ }else if(hero==='Rogue_Hooded'){
+  for(let j=0;j<3;j++){
+   const crest=fxm(new THREE.RingGeometry(.94,1,6),c,x,1.1,.65,.72,(m,k)=>{
+    m.scale.setScalar((1+j*.38)*(1-.86*k));m.rotation.z=j+k*2;m.material.opacity=1-k
+   });
+   crest.rotation.z=j
+  }
+ }else if(hero==='Mage'){
+  for(let j=0;j<10;j++){
+   const a=j*Math.PI/5;
+   fxm(new THREE.IcosahedronGeometry(.16,0),j%2?'#ff722b':c,x,.1,0,1.1,(m,k)=>{
+    const r=.6+1.4*k;
+    m.position.set(x+r*Math.cos(a+2*k),.15+(1.4+j%3*.55)*4*k*(1-k),r*Math.sin(a+2*k));
+    m.rotation.x=k*5;m.scale.setScalar(1-k*k)
+   })
+  }
+  ring(x,.12,'#ff922c',2.6,true,1.1)
+ }
+}
 let sweep=0,focus=0;
 function impact(i,info){const a=actors[i],t=actors[1-i];if(!a||!t)return;const x=t.o.position.x,c=a.kit.fx,u=info.ult;window.sfx&&sfx(u);
  if(info.block){ring(x,1.2,'#ffe27a',1.8);flash(x,1.2,'#ffe27a',1.1);number(x,'🛡️ Chặn!');if(!t.dead)play(t,'Hit_A',true);return}
- flash(x,1.2,c,u?1.3:.7);sparks(x,1.2,c,u?90:30,u?7:4);ring(x,1.2,c,u?3:1.4);if(u){ring(x,.06,c,5,true,.8);ring(x,.07,'#ffffff',3.2,true,.5)}
+ if(u)signature(a.n,HOME[i],x,c);
+ flash(x,1.2,c,u?1.3:.7);sparks(x,1.2,c,motion.matches?6:u?54:24,u?7:4);ring(x,1.2,c,u?3:1.4);if(u){ring(x,.06,c,5,true,.8);ring(x,.07,'#ffffff',3.2,true,.5)}
  if(!motion.matches&&!info.kill){
   const start=t.o.position.x;
   tween(.26,k=>{t.o.position.x=start+(i?-1:1)*Math.sin(k*Math.PI)*(u?.42:.2)})
@@ -506,7 +545,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
      if(Math.random()<.6)fxm(new THREE.IcosahedronGeometry(.09,0),u?c:'#e8d9a8',a.o.position.x,.15+a.o.position.y,Math.random()*.4-.2,.35,(m,q)=>{m.material.opacity=.7*(1-q);m.scale.setScalar(1+q)},u?2:.6)},()=>{
     const d=play(a,a.kit.atk,true,true);wait(d*.4,()=>{slash(near+dir*.6,c,dir,u);if(u){slash(near+dir*.6,'#ffffff',-dir,true);if(a.n==='Knight')circle(HOME[i],'#ffe27a',1.5)}
      hit();wait(d*.4,()=>{a.o.rotation.y=-dir*Math.PI/2;play(a,'Running_A');tween(.3,k=>a.o.position.x=near+(HOME[i]-near)*k,()=>{a.o.rotation.y=dir*Math.PI/2;back()})})})})};
- if(u){const b=document.getElementById('banner');b.textContent=info.name+'!';b.classList.remove('on');void b.offsetWidth;b.classList.add('on');charge(HOME[i],c);circle(HOME[i],c,1.2);zoomT=motion.matches?0:1;window.sfx&&sfx(false);wait(.7,()=>{zoomT=0;go()})}else go()}
+ if(u){const b=document.getElementById('banner');b.textContent=info.name+'!';b.classList.remove('on');void b.offsetWidth;b.classList.add('on');if(!motion.matches)charge(HOME[i],c);circle(HOME[i],c,1.2);zoomT=motion.matches?0:1;window.sfx&&sfx(false);wait(.7,()=>{zoomT=0;go()})}else go()}
 function pump(){if(busy||!queue.length)return;busy=true;perform(queue.shift(),()=>{busy=false;pump()})}
 function attack(i,info,land){queue.push({i,info,land});pump()}
 function clear(){sweep=focus=0;tweens=[];queue=[];busy=false;slow=0;shake=0;zoomT=0;parts.forEach(({m})=>{S.remove(m);m.geometry.dispose();m.material.dispose()});parts=[];
