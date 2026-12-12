@@ -57,7 +57,7 @@ ul{text-align:left;margin:8px auto;max-width:42em;padding-left:1.2em}
 #ed pre{background:#fff;border-radius:8px;padding:8px;white-space:pre-wrap;font-size:.9rem}
 #edmsg{font-weight:700;white-space:pre-wrap}
 </style>
-<div class="setbar"><label>Bộ đề <select id="set"></select></label><a href="#" id="toKho" style="color:var(--do);font-weight:800">Mở Kho đề ↗</a><span class="hide"><button id="bNew"></button><button id="bEdit"></button><button id="bDel"></button></span></div>
+<div class="setbar"><label>Bộ đề <select id="set"></select></label><a href="#" id="toKho" style="color:var(--do);font-weight:800">Mở Kho đề</a><span class="hide"><button id="bNew"></button><button id="bEdit"></button><button id="bDel"></button></span></div>
 <div class="setbar"><label>Chế độ <select id="combat"><option value="classic">Cơ bản</option><option value="tactics">Chiến thuật</option></select></label></div>
 <div class="teams">
 <div class="team"><input id="n0" value="Đội Xanh" maxlength="16" aria-label="Tên đội bên trái"><figure><canvas id="preview0" width="384" height="384" aria-hidden="true"></canvas><figcaption id="name0"></figcaption></figure><div class="cards" id="k0"></div><div class="info" id="i0"></div></div>
@@ -154,7 +154,7 @@ let mode=2,run=0,over=true,team=[],deck=[],tick,left,sound=true,ac,miss=new Set(
 const mix=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
 function tone(f,d=.18,type='square',v=.05){if(!sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f/3,ac.currentTime+d);g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 window.sfx=ult=>{tone(ult?160:240,ult?.8:.22,'sawtooth',ult?.12:.07)};
-function show(id){['home','game','end'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.toggle('play',id==='game');window.G&&G.view(id)}
+function show(id){window.scrollTo(0,0);['home','game','end'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.toggle('play',id==='game');window.G&&G.view(id)}
 
 [0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p)};$('k'+p).append(b)}));
 function info(p){const h=HERO[pickC[p]];[...$('k'+p).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pickC[p]));
