@@ -1433,6 +1433,7 @@ treasure:{name:'Rương kho báu',ic:'🎁',desc:'Trả lời đúng để mở 
     const {num,lid}=c.userData;num.visible=false;
     await anim(i===index?520:300,k=>{lid.rotation.x=-1.63*ease(k)});
     const tag=label(names(rewards[i]),i===index?'#085749':'#433260');
+    tag.material.depthTest=false;tag.renderOrder=5;
     tag.position.copy(c.position);tag.position.y=1.48;tag.position.z+=.46;
     tag.scale.set(i===index?2.35:1.82,i===index?1.17:.91,1);
     s.add(tag);labels.push(tag)
