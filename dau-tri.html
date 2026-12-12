@@ -24,7 +24,7 @@ header button{font-size:.85rem;padding:.3em .6em}
 #stage{position:fixed;inset:0;z-index:-1;background:#211845}
 #stage canvas{display:block}
 </style>
-<header><h1>ĐẤU TRÍ 1 VS 1</h1><div><button id="bHome">Chọn nhân vật</button> <button id="bSound">🔊</button> <button id="bFull">⛶ Toàn màn</button></div></header>
+<header><h1>ĐẤU TRÍ 1 VS 1</h1><div><button id="bHome">Chọn nhân vật</button> <button id="bSound">Hiệu ứng</button> <button id="bMusic" title="Nhạc nền trong trận">Nhạc</button> <button id="bFull">⛶ Toàn màn</button></div></header>
 <div id="stage"></div>
 
 <style>
@@ -58,7 +58,8 @@ ul{text-align:left;margin:8px auto;max-width:42em;padding-left:1.2em}
 #edmsg{font-weight:700;white-space:pre-wrap}
 </style>
 <div class="setbar"><label>Bộ đề <select id="set"></select></label><a href="#" id="toKho" style="color:var(--do);font-weight:800">Mở Kho đề</a><span class="hide"><button id="bNew"></button><button id="bEdit"></button><button id="bDel"></button></span></div>
-<div class="setbar"><label>Chế độ <select id="combat"><option value="classic">Cơ bản</option><option value="tactics">Chiến thuật</option></select></label></div>
+<div class="setbar"><label>Chế độ <select id="combat"><option value="classic">Cơ bản</option><option value="tactics">Chiến thuật</option></select></label>
+<label>Đấu trường <select id="world"><option value="castle">Thành cổ</option><option value="ice">Hang băng</option><option value="lava">Núi lửa</option></select></label></div>
 <div class="teams">
 <div class="team"><input id="n0" value="Đội Xanh" maxlength="16" aria-label="Tên đội bên trái"><figure><canvas id="preview0" width="384" height="384" aria-hidden="true"></canvas><figcaption id="name0"></figcaption></figure><div class="cards" id="k0"></div><div class="info" id="i0"></div></div>
 <div class="team red"><input id="n1" value="Đội Đỏ" maxlength="16" aria-label="Tên đội bên phải"><figure><canvas id="preview1" width="384" height="384" aria-hidden="true"></canvas><figcaption id="name1"></figcaption></figure><div class="cards" id="k1"></div><div class="info" id="i1"></div></div>
@@ -152,8 +153,54 @@ const $=id=>document.getElementById(id),SEC=20,MATCH=180;
 const pickC=['Knight','Mage'];
 let mode=2,run=0,over=true,team=[],deck=[],tick,left,sound=true,ac,miss=new Set();
 const mix=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
-function tone(f,d=.18,type='square',v=.05){if(!sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f/3,ac.currentTime+d);g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-window.sfx=ult=>{tone(ult?160:240,ult?.8:.22,'sawtooth',ult?.12:.07)};
+let music=false,beatTimer,beatIndex=0;
+const voices=new Set();
+function unlockAudio(){
+ try{
+  ac??=new AudioContext();
+  if(ac.state==='suspended')ac.resume().catch(()=>{});
+  return true
+ }catch{return false}
+}
+function note(f,d,type,v,delay=0,background=false,to=f){
+ if((background?!music:!sound)||document.hidden||!unlockAudio())return;
+ const o=ac.createOscillator(),gain=ac.createGain(),at=ac.currentTime+delay;
+ o.type=type;o.frequency.setValueAtTime(f,at);o.frequency.exponentialRampToValueAtTime(to,at+d);
+ gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(v,at+.018);
+ gain.gain.exponentialRampToValueAtTime(.0001,at+d);
+ o.connect(gain).connect(ac.destination);o.background=background;voices.add(o);
+ o.onended=()=>{voices.delete(o);o.disconnect();gain.disconnect()};
+ o.start(at);o.stop(at+d+.01)
+}
+function silence(background){
+ for(const o of voices)if(o.background===background)o.stop()
+}
+function tone(f,d=.18,type='triangle',v=.05){note(f,d,type,v,0,false,f*.6)}
+function chime(notes){notes.forEach((f,i)=>note(f,.36,'sine',.05,i*.105))}
+window.sfx=(ult,hero)=>{
+ tone(ult?145:220,ult?.52:.16,'triangle',.085);
+ if(ult)chime(({Knight:[392,587,784],Barbarian:[196,147,98],Rogue_Hooded:[659,784,988],Mage:[330,494,659,988]})[hero]||[392])
+};
+// Nhạc nền gốc: mỗi ô nhịp gồm 8 phách nhỏ.
+function beat(){
+ const j=beatIndex++%32,root=[146.83,116.54,174.61,130.81][j>>3];
+ if(j%4===0)note(root/2,1.25,'triangle',.048,0,true);
+ const ratio=[1,1.5,2,1.5,3,2,1.5,2][j%8];
+ note(root*ratio,.68,'sine',.021,0,true)
+}
+function updateTrack(){
+ clearInterval(beatTimer);silence(true);
+ if(music&&!over&&!document.hidden&&unlockAudio()){beat();beatTimer=setInterval(beat,360)}
+}
+function audioButtons(){
+ $('bSound').textContent=sound?'Hiệu ứng ✓':'Hiệu ứng';
+ $('bMusic').textContent=music?'Nhạc ✓':'Nhạc';
+ for(const [id,on] of [['bSound',sound],['bMusic',music]])$(id).setAttribute('aria-pressed',on)
+}
+$('bSound').onclick=()=>{sound=!sound;audioButtons();if(sound)chime([440,660]);else silence(false)};
+$('bMusic').onclick=()=>{music=!music;audioButtons();updateTrack()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)silence(false);updateTrack()});
+audioButtons();
 function show(id){window.scrollTo(0,0);['home','game','end'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.toggle('play',id==='game');window.G&&G.view(id)}
 
 [0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p)};$('k'+p).append(b)}));
@@ -172,7 +219,7 @@ $('combat').onchange=()=>{
  $('basic').hidden=$('combat').value==='tactics';
  $('advanced').hidden=!$('basic').hidden
 };
-function start(m){tactical=$('combat').value==='tactics';DATA=current().q;mode=m;run++;over=false;miss=new Set();left=MATCH;clearInterval(tick);
+function start(m){tactical=$('combat').value==='tactics';DATA=current().q;mode=m;run++;over=false;if(sound||music)unlockAudio();beatIndex=0;updateTrack();miss=new Set();left=MATCH;clearInterval(tick);
  team=[0,1].map(p=>({k:pickC[p],name:p===1&&m===1?'Máy':($('n'+p).value.trim()||(p?'Đội Đỏ':'Đội Xanh')),hp:HERO[pickC[p]].hp,shown:HERO[pickC[p]].hp,mp:0,choice:0,guard:false,streak:0,shield:false,right:0,total:0,open:false}));
  deck=[mix(DATA.map((_,i)=>i)),mix(DATA.map((_,i)=>i))];
  window.G&&G.setup(pickC[0],pickC[1]);show('game');[0,1].forEach(p=>{bar(p);ask(p)});
@@ -232,7 +279,7 @@ function controls(p){
  if(!box.childElementCount)skills.forEach((s,k)=>{
   const b=document.createElement('button');
   b.textContent=s+(k?' · '+costs[k]:'');
-  b.onclick=()=>{if(t.open&&allowed(t,k)){t.choice=k;controls(p)}};
+  b.onclick=()=>{const current=team[p];if(current.open&&allowed(current,k)){current.choice=k;controls(p)}};
   box.append(b)
  });
  [...box.children].forEach((b,k)=>{
@@ -262,10 +309,10 @@ function answer(p,k){
  if(team.some(x=>x.hp===0))return end();
  const my=run;setTimeout(()=>{if(my===run&&!over)ask(p)},ok?1100:3000)
 }
-function end(){if(over)return;over=true;clearInterval(tick);team.forEach(t=>t.open=false);document.querySelectorAll('.opts button,.skills button').forEach(b=>b.disabled=true);
+function end(){if(over)return;over=true;updateTrack();silence(false);clearInterval(tick);team.forEach(t=>t.open=false);document.querySelectorAll('.opts button,.skills button').forEach(b=>b.disabled=true);
  const my=run,wait=()=>{if(my!==run)return;if(window.G&&G.busy())return setTimeout(wait,300);
   setTimeout(()=>{if(my!==run)return;const r=team.map(t=>t.hp/HERO[t.k].hp),w=r[0]===r[1]?-1:r[0]>r[1]?0:1;
-   show('end');$('win').textContent=w<0?'🤝 Hoà!':`🏆 ${team[w].name} thắng!`;
+   show('end');chime(w<0?[392,392]:[392,494,587,784]);$('win').textContent=w<0?'🤝 Hoà!':`🏆 ${team[w].name} thắng!`;
    $('score').replaceChildren(...team.map(t=>{
     const card=document.createElement('div');
     card.textContent=[t.name+' · '+HERO[t.k].ten,
@@ -276,9 +323,8 @@ function end(){if(over)return;over=true;clearInterval(tick);team.forEach(t=>t.op
    }));
    $('review').innerHTML=miss.size?'<p><b>Các câu cần ôn lại</b></p><ul></ul>':'';miss.forEach(i=>{const li=document.createElement('li');li.textContent=`${DATA[i][0]} → ${DATA[i][1]}`+(DATA[i][5]?"\n"+DATA[i][5]:"");$('review').querySelector('ul').append(li)})},2000)};wait()}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(+b.dataset.mode));
-const quit=()=>{run++;over=true;clearInterval(tick);window.G&&G.setup(pickC[0],pickC[1])};
+const quit=()=>{run++;over=true;updateTrack();silence(false);clearInterval(tick);window.G&&G.setup(pickC[0],pickC[1])};
 $('bAgain').onclick=()=>start(mode);$('bHome').onclick=()=>{quit();show('home')};
-$('bSound').onclick=e=>{sound=!sound;e.target.textContent=sound?'🔊':'🔇'};
 $('bFull').onclick=()=>{try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}catch(e){}};
 document.addEventListener('keydown',e=>{if(!$('ed').classList.contains('hide'))return;if(over||e.repeat||e.target.tagName==='INPUT')return;const a='1234'.indexOf(e.key),b='7890'.indexOf(e.key);
  if(a>=0)answer(0,a);if(b>=0&&mode===2)answer(1,b)});
@@ -447,6 +493,59 @@ const halo=neon(new THREE.CircleGeometry(1.55,48),'#ffac65',0,2.5,-10.1);
 halo.material.color.multiplyScalar(1.2);
 for(let j=0;j<17;j++)put(B(.58,.56,.62),'#565274',j*1.24-9.92,1.19,-9+Math.abs(j-8)*.5);
 
+// Dựng từng cảnh một lần khi được chọn. Dùng chung sàn và ánh sáng hai đội.
+const castle=S.children.slice(firstWall).filter(o=>!o.isLight&&!(o.geometry instanceof THREE.RingGeometry&&o.position.z===0));
+const worlds={castle},field=S.children.find(o=>o.geometry instanceof THREE.CircleGeometry);
+function landscape(ice){
+ const start=S.children.length;
+ const light=ice?'#83faff':'#ff6a20',rock=ice?'#355f95':'#492039';
+ for(let j=-9;j<=9;j++){
+  const h=rnd(1,4),x=j*1.65;
+  put(new THREE.ConeGeometry(2.4,h+1,5),rock,x,h/2,-12,{flat:true});
+  if(ice)put(new THREE.ConeGeometry(1,h*.4+.4,5),'#c6f5ff',x,h*.8+.38,-12,{flat:true})
+ }
+ for(const side of [-1,1])for(let i=0;i<9;i++){
+  const x=side*(1.4+i*.86),z=-7.5+i*.45,h=rnd(1.1,4.2);
+  if(ice){
+   const crystal=put(new THREE.OctahedronGeometry(1),i%2?'#4bbaff':'#999aff',x,.48,z,{s:[.66,h,.72],rz:side*.24,flat:true});
+   crystal.material.emissive.set('#0a3065');
+   neon(new THREE.OctahedronGeometry(.25),light,x,.64,z+.66).scale.y=3
+  }else{
+   put(new THREE.CylinderGeometry(.65,.82,h,6),rock,x,h/2,z,{flat:true});
+   neon(new THREE.CylinderGeometry(.66,.67,.1,6),light,x,h,z);
+   neon(B(.08,h,.07),light,x,h/2,z+.7)
+  }
+ }
+ neon(new THREE.CircleGeometry(1.35,48),ice?'#eefbff':'#ff883d',0,2.1,-9);
+ neon(new THREE.RingGeometry(1.5,1.54,48),light,0,2.1,-9);
+ if(!ice)neon(new THREE.PlaneGeometry(42,26),light,0,-.045,-6,-Math.PI/2);
+ if(ice){
+  for(let j=-11;j<=11;j++){
+   const h=.75+Math.abs(j)*.13+rnd(.1,1.3);
+   const spike=put(new THREE.ConeGeometry(.72,h,5),'#6c9ed9',j*.82,4.92-h/2,-6,{rz:Math.PI,flat:true});
+   spike.material.emissive.set('#17346c')
+  }
+ }else{
+  put(new THREE.CylinderGeometry(.62,3.6,2.55,12),'#29152a',0,1.21,-7,{flat:true});
+  neon(new THREE.CylinderGeometry(.58,.75,.13,12),light,0,2.52,-7);
+  for(let j=-2;j<=2;j++){
+   const a=j*.52;
+   const stream=neon(B(.075,3.94,.07),j%2?light:'#ffbe4f',2.18*Math.sin(a),1.23,-7+2.18*Math.cos(a));
+   stream.rotation.order='YXZ';stream.rotation.y=a;stream.rotation.x=-.86
+  }
+  for(let j=0;j<14;j++)neon(new THREE.OctahedronGeometry(rnd(.027,.068)),light,rnd(-.75,.75),rnd(2.65,3.42),-7)
+ }
+ return S.children.slice(start)
+}
+function selectWorld(){
+ const id=document.getElementById('world').value;
+ if(!worlds[id])worlds[id]=landscape(id==='ice');
+ for(const [key,objects] of Object.entries(worlds))for(const obj of objects)obj.visible=key===id;
+ const [sky,floor,trim]=({castle:['#211845','#323553','#a88aff'],ice:['#184477','#285174','#70f5ff'],lava:['#501632','#372132','#ff793d']})[id];
+ S.background.set(sky);S.fog.color.set(sky);field.material.color.set(floor);
+ for(const o of S.children.slice(0,firstWall))if(o.geometry instanceof THREE.RingGeometry)o.material.color.set(trim)
+}
+
 // nhân vật
 const {EffectComposer}=await import('three/addons/postprocessing/EffectComposer.js');
 const {RenderPass}=await import('three/addons/postprocessing/RenderPass.js');
@@ -520,7 +619,7 @@ function signature(hero,origin,x,c){
  }
 }
 let sweep=0,focus=0;
-function impact(i,info){const a=actors[i],t=actors[1-i];if(!a||!t)return;const x=t.o.position.x,c=a.kit.fx,u=info.ult;window.sfx&&sfx(u);
+function impact(i,info){const a=actors[i],t=actors[1-i];if(!a||!t)return;const x=t.o.position.x,c=a.kit.fx,u=info.ult;window.sfx&&sfx(u,a.n);
  if(info.block){ring(x,1.2,'#ffe27a',1.8);flash(x,1.2,'#ffe27a',1.1);number(x,'🛡️ Chặn!');if(!t.dead)play(t,'Hit_A',true);return}
  if(u)signature(a.n,HOME[i],x,c);
  flash(x,1.2,c,u?1.3:.7);sparks(x,1.2,c,motion.matches?6:u?54:24,u?7:4);ring(x,1.2,c,u?3:1.4);if(u){ring(x,.06,c,5,true,.8);ring(x,.07,'#ffffff',3.2,true,.5)}
@@ -550,7 +649,7 @@ function pump(){if(busy||!queue.length)return;busy=true;perform(queue.shift(),()
 function attack(i,info,land){queue.push({i,info,land});pump()}
 function clear(){sweep=focus=0;tweens=[];queue=[];busy=false;slow=0;shake=0;zoomT=0;parts.forEach(({m})=>{S.remove(m);m.geometry.dispose();m.material.dispose()});parts=[];
  for(const o of [...S.children])if(o.isMesh&&o.material.blending===THREE.AdditiveBlending)S.remove(o)}
-async function setup(x,y){const g=++gen;clear();actors.forEach(a=>S.remove(a.o));actors=[];
+async function setup(x,y){selectWorld();const g=++gen;clear();actors.forEach(a=>S.remove(a.o));actors=[];
  const list=await Promise.all([make(0,x),make(1,y)]);if(g!==gen)return;actors=list;list.forEach(a=>S.add(a.o))}
 let mode=document.body.classList.contains('play')?'game':'home';
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h);comp.setSize(w,h);cam.aspect=w/h;
@@ -677,6 +776,9 @@ body:not(.play) #stage,body:has(#home:not(.hide)) #bHome{visibility:hidden}
 .team.red figure{grid-column:2;grid-row:2}
 .team.red .info{grid-column:1}
 @media(max-width:1050px){.team,.team.red{display:flex;flex-direction:column}.team .cards,.team .info{width:100%}.team figure{width:min(190px,70%)}}
+</style><style>
+header button[aria-pressed=true]{background:#42287e;border-color:#b695ff}
+@media(max-width:490px){header h1{display:none}header>div{width:100%;display:flex;justify-content:end;gap:3px}header button{font-size:11px;padding:5px 3px}}
 </style></body>
 </html>
 
