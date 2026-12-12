@@ -279,7 +279,7 @@ function controls(p){
  if(!box.childElementCount)skills.forEach((s,k)=>{
   const b=document.createElement('button');
   b.textContent=s+(k?' · '+costs[k]:'');
-  b.onclick=()=>{if(t.open&&allowed(t,k)){t.choice=k;controls(p)}};
+  b.onclick=()=>{const current=team[p];if(current.open&&allowed(current,k)){current.choice=k;controls(p)}};
   box.append(b)
  });
  [...box.children].forEach((b,k)=>{
