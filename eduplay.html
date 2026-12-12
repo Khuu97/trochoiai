@@ -711,6 +711,18 @@ function trailMove(t,camp,ok){
  if(t.prog>camp&&t.clip)return {next:t.prog,clip:false,notice:'Đã dùng móc khóa · Giữ vị trí'};
  return {next:Math.max(0,t.prog-1),clip:false}
 }
+function towerEvent(g){
+ const round=Math.ceil(g.asked/g.teams.length);
+ if(!g.events||!round||round%3)return '';
+ return round%6?'storm':'quake'
+}
+function towerResult(t,ok,event){
+ const special=ok&&(t.prog+1)%3===2,earn=ok&&(event==='storm'||special);
+ const guard=!ok&&t.prog>0&&t.shield;
+ const loss=ok||guard?0:Math.min(t.prog,event==='quake'?2:1);
+ return {loss,guard,special,shield:guard?false:!!(t.shield||earn)}
+}
+const towerStyles=['Cao ốc hiện đại','Lâu đài','Tháp cổ'];
 const DEFS={
 race:{name:'Đua xe 3D',ic:'🏎️',desc:'Trả lời đúng để xe lao về phía vạch đích. Sai thì xe bị trượt bánh.',unit:'bước',
  build(s){
@@ -1122,6 +1134,8 @@ tower:{name:'Xây tháp cao',ic:'🏗️',desc:'Đúng xây một tầng, sai th
   const g=G,n=g.teams.length,half=(n-1)*2.7;
   g.rounds=Math.floor(g.pool.length/n);g.pool.length=g.rounds*n;
   const theme=$('#skyline').selectedIndex;
+  g.events=$('#events').checked;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [sky,far,near,glass,light]=[
    ['#202457','#393972','#242c55','#133458','#ffe49e'],
    ['#92d6f5','#77afcf','#5184aa','#175576','#9aeeff'],
@@ -1150,15 +1164,47 @@ tower:{name:'Xây tháp cao',ic:'🏗️',desc:'Đúng xây một tầng, sai th
   lights.count=count;s.add(lights);
   g.floor=t=>{
     const b=new THREE.Group();
+    const last=t.prog+1===g.goal;
+    if(t.style===1){
+      slab(b,0,.44,0,2.56,.88,1.88,'#ccbba7');
+      slab(b,0,.84,0,2.75,.13,2.05,t.color);
+      for(const d of [-1,1]){
+        b.add(M(Cy(.39,.95,10),'#f1ddba',d*1.18,.48,.79));
+        b.add(M(Cy(.44,.15,10),t.color,d*1.18,.9,.79));
+        slab(b,d*1.18,.48,1.18,.13,.36,.04,steel);
+        if(last)b.add(M(new THREE.ConeGeometry(.54,.84,10),t.color,d*1.18,1.39,.79))
+      }
+      for(let j=-2;j<=2;j++)slab(b,j*.37,.94,.94,.2,.18,.22,'#fff0cf');
+      slab(b,0,.32,.96,.47,.6,.08,steel);
+      const arch=M(Cy(.235,.1),steel,0,.6,.96);arch.rotation.x=Math.PI/2;b.add(arch);
+      for(const d of [-1,1])slab(b,d*.56,.54,.97,.12,.34,.06,light)
+    }else if(t.style===2){
+      const r=1-.28*t.prog/g.goal;
+      slab(b,0,.39,0,2.25*r,.78,1.8*r,'#ffdf9b');
+      for(let j=-2;j<=2;j++)slab(b,j*.49*r,.4,.93*r,.12,.8,.14,t.color);
+      for(const d of [-1,1])slab(b,d*1.09*r,.4,0,.15,.8,1.91*r,t.color);
+      for(let j=0;j<3;j++)slab(b,0,.71+j*.11,0,(3.28-j*.48)*r,.13,(2.58-j*.4)*r,j===1?t.color:steel);
+      for(const d of [-1,1]){
+        const eave=slab(b,d*1.53*r,.81,0,.43*r,.13,2.63*r,gold);eave.rotation.z=d*.42
+      }
+      if(last)b.add(M(new THREE.ConeGeometry(.23,.78,8),gold,0,1.36,0))
+    }else{
     slab(b,0,.49,0,2.84,.92,2.22,t.color);
     slab(b,0,.94,0,3,.12,2.35,'#e2eaf3');
     slab(b,0,.07,0,2.97,.14,2.32,steel);
     for(let i=-2;i<=2;i++)slab(b,i*.52,.5,1.12,.4,.47,.045,(t.prog+i)%3===0?light:glass);
     for(let j=-1;j<=1;j++)slab(b,1.43,.5,j*.62,.045,.47,.47,glass);
+    }
+    if((t.prog+1)%3===2){
+      const trim=slab(b,0,.13,0,3.2,.13,2.52,gold);
+      trim.material.emissive.setHex(0x985600);
+      const emblem=M(new THREE.OctahedronGeometry(.25),gold,0,.5,1.29);
+      emblem.material.emissive.setHex(0xab6800);b.add(emblem)
+    }
     s.add(b);return b
   };
   g.teams.forEach((t,i)=>{
-    t.x=i*5.4-half;t.blocks=[];
+    t.x=i*5.4-half;t.blocks=[];t.shield=false;t.style=$('#style'+i).selectedIndex;
     slab(s,t.x,.27,0,3.55,.44,2.85,steel);
     slab(s,t.x,.53,0,3.5,.13,2.8,t.color);
     for(const sign of [-1,1])slab(s,t.x+sign*1.46,.3,1.44,.35,.18,.08,light)
@@ -1205,29 +1251,63 @@ tower:{name:'Xây tháp cao',ic:'🏗️',desc:'Đúng xây một tầng, sai th
       g.hook(beam.position.y-1.35);zoomHeight=beam.position.y+1;cam.fit(aspect);cam.updateProjectionMatrix()
     })
   };
+  const drops=new THREE.InstancedMesh(Bx(.024,.52,.026),mat('#a1eaff'),125);
+  drops.frustumCulled=false;drops.visible=false;s.add(drops);
+  const matrix=new THREE.Matrix4();
+  g.pulse=time=>{
+    drops.visible=!reduced&&!g.over&&towerEvent(g)==='storm';
+    if(!drops.visible)return;
+    for(let j=0;j<125;j++){
+      matrix.makeRotationZ(-.68);
+      matrix.setPosition((j*17.7+time*6)%44-22,zoomHeight+2-(j*3.14+time*8)%(zoomHeight+3),2+j%4);
+      drops.setMatrixAt(j,matrix)
+    }
+    drops.instanceMatrix.needsUpdate=true
+  };
+  g.shake=async t=>{
+    if(reduced||!t.blocks.length)return;
+    await anim(580,q=>{
+      const wobble=.19*Math.sin(q*8*Math.PI)*(1-q);
+      t.blocks.forEach((b,i)=>b.position.x=t.x+wobble*(1+i*.075))
+    })
+  };
   g.lift=()=>beam.position.y-1.35;
   return cam
  },
  status:()=> 'Vòng '+Math.max(1,Math.ceil(G.asked/G.teams.length))+'/'+G.rounds+' · Mốc '+G.goal+' tầng',
  async react(ok,t){
-  const g=G,high=g.lift(),y=.6+t.prog;
+  const g=G,high=g.lift(),y=.6+t.prog,event=towerEvent(g);
+  const result=towerResult(t,ok,event);
+  if(event==='quake')await g.shake(t);
+  const gained=result.shield&&!t.shield;
+  t.shield=result.shield;
   if(ok){
     const b=g.floor(t);
     await anim(900,q=>{
       const base=high-1+(y-high+1)*ease(q);
       b.position.set(t.x,base,0);g.hook(base+1)
     });
-    t.blocks.push(b);t.prog++;setHint('Xây xong tầng '+t.prog);
+    t.blocks.push(b);t.prog++;setHint((result.special?'Tầng vàng ':'Xây xong tầng ')+t.prog+(gained?' · +1 khiên':''));
     await anim(380,q=>g.hook(y+1+(high-y-1)*ease(q)))
-  }else if(t.blocks.length){
-    const b=t.blocks.pop();
+  }else if(result.guard){
+    setHint('Đã dùng khiên · Giữ nguyên tháp');
+    const shield=M(Sp(1),'#48ecff',t.x,y/2,0);
+    shield.scale.set(2.22,y/2+.95,1.87);shield.material.transparent=true;
+    R.scene.add(shield);
+    await anim(680,k=>shield.material.opacity=.48*Math.sin(k*Math.PI));
+    R.scene.remove(shield);shield.geometry.dispose();shield.material.dispose()
+  }else if(result.loss){
+   for(let i=0;i<result.loss;i++){
+    const b=t.blocks.pop(),y=b.position.y+1;
     await anim(410,q=>g.hook(high+(y-high)*ease(q)));
     await anim(720,q=>{
       b.position.y=y-1+(high-y)*ease(q);g.hook(b.position.y+1);
       b.scale.setScalar(1-Math.max(0,(q-.65)/.35))
     });
     R.scene.remove(b);b.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});
-    t.prog--;setHint('Tháo tầng trên cùng')
+    t.prog--
+   }
+   setHint('Tháo '+result.loss+' tầng')
   }else setHint('Giữ nguyên nền móng');
   updateHud();await sleep(700);setHint('')
  },
@@ -1483,7 +1563,10 @@ function openSetup(k){
     const sky=el('select');sky.id='skyline';
     ['Thành phố đêm','Buổi sáng','Hoàng hôn'].forEach(name=>sky.add(new Option(name)));
     const label=el('label',null,'Khung cảnh');label.htmlFor=sky.id;
-    $('#teamNames').before(label,sky);
+    const events=el('input');events.type='checkbox';events.id='events';events.checked=true;
+    events.style.width='auto';events.onchange=towerNote;
+    const toggle=el('label');toggle.append(events,' Bật gió bão và động đất');
+    $('#teamNames').before(label,sky,toggle);
     $('#stageWrap').append($('#overlay'));$('#stage3d').before($('#hud'));
     $('#goal').oninput=towerNote
   }
@@ -1533,7 +1616,7 @@ function raidInfo(){
 }
 function towerNote(){
  const n=$('#mode').value==='bot'?2:+$('#nTeams').value,rounds=Math.floor(bank.length/n);
- $('#setupNote').textContent=SET_NAME+' · Tối đa '+rounds+' lượt mỗi đội. Đúng xây 1 tầng. Sai hoặc hết giờ tháo 1 tầng, giữ nguyên móng. Khi có đội đạt mốc, chơi hết vòng. Tháp cao nhất thắng, bằng nhau đồng hạng.'+(rounds<+$('#goal').value?' Đề ngắn, sẽ tính theo chiều cao khi hết lượt.':'')+(bank.length%n?' Bỏ qua '+bank.length%n+' câu dư.':'')
+ $('#setupNote').textContent=SET_NAME+' · Tối đa '+rounds+' lượt mỗi đội. Đúng xây 1 tầng. Sai hoặc hết giờ tháo 1 tầng, giữ nguyên móng. Tầng vàng 2, 5, 8… tặng khiên. Chỉ giữ 1 khiên, tự chặn một lần mất tầng.'+($('#events').checked?' Vòng 3, 9… có bão, đúng nhận khiên. Vòng 6, 12… có động đất, sai hoặc hết giờ mất tới 2 tầng.':'')+' Khi có đội đạt mốc, chơi hết vòng. Tháp cao nhất thắng, bằng nhau đồng hạng.'+(rounds<+$('#goal').value?' Đề ngắn, sẽ tính theo chiều cao khi hết lượt.':'')+(bank.length%n?' Bỏ qua '+bank.length%n+' câu dư.':'')
 }
 function climbNote(){
  const camp=Math.floor((+$('#goal').value||6)/2);
@@ -1549,7 +1632,16 @@ function buildNames(){
   if(bot){const w=el('div');w.append(el('label',null,setupKey==='boss'?'Đồng đội':'Đối thủ'));const i=el('input');i.value='BOT';i.disabled=true;w.append(i);box.append(w)}
   $('#setupNote').textContent='Bộ đề: '+SET_NAME+' ('+bank.length+' câu). Đổi bộ đề ở tab Kho đề.';
   if(setupKey==='climb')climbNote();
-  if(setupKey==='tower')towerNote();
+  if(setupKey==='tower'){
+    [...box.children].forEach((w,i)=>{
+      const select=el('select');select.id='style'+i;
+      const label=el('label',null,'Kiến trúc');label.htmlFor=select.id;
+      towerStyles.forEach(name=>select.add(new Option(name)));
+      select.selectedIndex=i%towerStyles.length;
+      w.append(label,select)
+    });
+    towerNote()
+  }
   if(setupKey==='penalty'){
     const count=bot?2:n;
     $('#setupNote').textContent=SET_NAME+' · Tối đa '+Math.floor(bank.length/count)+' lượt mỗi đội. Đúng ghi bàn, sai hoặc hết giờ bị cản phá. Khi có đội đạt mốc, các đội còn lại sút hết vòng. Hết vòng cuối, đội nhiều bàn nhất thắng. Bằng điểm thì đồng hạng.'+(bank.length%count?' Bỏ qua '+bank.length%count+' câu dư để chia đều lượt.':'')
@@ -1620,7 +1712,7 @@ function updateHud(){
   G.teams.forEach((t,i)=>{
     const d=el('div','hp'+(i===G.cur&&!G.over&&(!G.race||G.race==='team')?' cur':''));
     const top=el('div','t');const nm=el('span');const dot=el('span','dot');dot.style.background=t.color;nm.append(dot,document.createTextNode(t.name));
-    top.append(nm,el('span',null,G.race?(t.message?t.message+' · ':'')+t.prog+'/'+G.goal+' chặng':t.prog+' '+G.def.unit+(t.clip?' · 1 móc':'')));
+    top.append(nm,el('span',null,G.race?(t.message?t.message+' · ':'')+t.prog+'/'+G.goal+' chặng':t.prog+' '+G.def.unit+(t.clip?' · 1 móc':'')+(t.shield?' · 1 khiên':'')));
     const b=el('div','b'),f=el('i');f.style.width=Math.max(0,Math.min(100,t.prog/max*100))+'%';f.style.background=t.color;b.append(f);d.append(top,b);hud.append(d);
   });
   $('#status').textContent=G.def.status?G.def.status():'Câu '+G.asked+' · còn '+G.pool.length+' câu';
@@ -1651,6 +1743,13 @@ function ask(g,q,t){
     const ov=$('#overlay');ov.textContent='';
     const box=el('div','qbox');
     const qh=el('div','qh');const who=el('span');const dot=el('span','dot');dot.style.background=t.color;who.append(dot,document.createTextNode(t.name+(t.hero?' · '+t.hero:'')+(t.bot?' (BOT)':'')));
+    if(g.key==='tower'){
+      const event=towerEvent(g);
+      who.append(' · '+towerStyles[t.style]);
+      if(event==='storm')who.append(' · Gió bão: đúng nhận khiên');
+      if(event==='quake')who.append(t.shield?' · Động đất: có khiên':' · Động đất: sai mất tới 2 tầng');
+      if(!event&&(t.prog+1)%3===2)who.append(' · Tầng vàng')
+    }
     if(g.key==='climb'&&g.hazard(t.prog+1))who.append(' · Đá lăn phía trước');
     const {seconds,hint}=raidTurn(g);if(hint)who.append(' · '+hint);
     const tmTxt=el('span',null,seconds+'s');qh.append(who,el('span',null,'Câu '+g.asked),tmTxt);
