@@ -14,6 +14,9 @@ Link chạy: https://trochoiai.vercel.app. Đẩy lên nhánh `main` thì Vercel
 - `cauhoi-mau.js`: 24 câu Sử mẫu (`window.CAUHOI_MAU`).
 - `m/*.txt`: model nhân vật dạng base64.
 
+## Tài liệu thêm
+- `docs/NHAN-VAT.md`: nguồn nhân vật 3D, cách game nạp model, cách thêm nhân vật mới.
+
 ## Quy tắc bắt buộc
 1. Mọi game mới phải nằm trong link này: thêm 1 file HTML, 1 mục vào `GAMES`, và xử lý trong `route()`. Không tạo link riêng.
 2. Mọi game dùng chung một nguồn câu hỏi: localStorage `tcai_sets` (danh sách bộ đề) và `tcai_active` (bộ đang chọn). Không tự làm kho câu hỏi riêng.

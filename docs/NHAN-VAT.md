@@ -1,0 +1,37 @@
+# Nhân vật 3D và cách thêm nhân vật mới
+
+## Nguồn
+- Bộ **KayKit Character Pack: Adventurers** của Kay Lousberg, giấy phép **CC0** (dùng tự do, kể cả thương mại).
+- Tải: github.com/KayKit-Game-Assets (kho "KayKit-Character-Pack-Adventurers"). Có sẵn các model .glb: Knight, Barbarian, Mage, Rogue, Rogue_Hooded...
+- Không dùng nhân vật có bản quyền (Pokémon, Disney...). Nhân vật mới phải là CC0 hoặc tự thiết kế gốc.
+
+## Kho đang lưu thế nào
+Thư mục `m/` chứa 4 file `.txt`: Knight, Barbarian, Rogue_Hooded, Mage. Mỗi file là file `.glb` đã giản lược (bỏ bớt hoạt ảnh/vật thừa bằng @gltf-transform) rồi **mã hóa base64** thành một dòng chữ. Lý do: chỗ chứa artifact không phục vụ đuôi `.glb`, nên phải đổi sang `.txt`.
+
+## Cách game nạp nhân vật (dau-tri.html, khoảng dòng 335-341)
+1. `fetch('m/<Tên>.txt')` lấy chuỗi base64.
+2. `atob()` giải mã, đổi thành `ArrayBuffer`.
+3. `GLTFLoader.parseAsync(buffer, '')` dựng model Three.js.
+4. Tạo `AnimationMixer`; các hoạt ảnh gom vào `clips` theo tên. Phát bằng `play(a, 'Idle')`.
+
+Tên hoạt ảnh đang dùng: `Idle`, `Running_A`, `Cheer`, và đòn đánh riêng từng nhân vật (xem `KIT`).
+
+## Hai bảng cấu hình trong dau-tri.html
+- `HERO` (khoảng dòng 139): chỉ số và mô tả. Trường: `ten` (tên Việt), `hp` (máu), `cong` (công), `thu` (giáp %), `ult` (hệ số tuyệt chiêu), `chieu` (tên chiêu), `mo` (mô tả ngắn), `um` (mô tả tuyệt chiêu).
+- `KIT` (khoảng dòng 334): hoạt ảnh đánh và màu hiệu ứng. Trường: `atk` (tên hoạt ảnh đánh), `fx` (màu hiệu ứng), `far` (true nếu đánh xa).
+
+Chỉ số đã cân bằng bằng mô phỏng (tỉ lệ thắng mỗi nhân vật khoảng 47–53%). Đổi chỉ số hoặc thêm nhân vật thì phải mô phỏng lại, không để một nhân vật vượt trội.
+
+## Thêm một nhân vật mới (ví dụ Rogue không mũ)
+1. Lấy file `.glb` CC0 từ kho KayKit (hoặc nguồn CC0 khác).
+2. Giản lược bằng `npx @gltf-transform/cli optimize in.glb out.glb` (giữ hoạt ảnh Idle, Running_A, Cheer và đòn đánh), nên dưới khoảng 800 KB.
+3. Mã hóa base64 một dòng: `base64 -w0 out.glb > m/<Tên>.txt` (Linux) hoặc `[Convert]::ToBase64String([IO.File]::ReadAllBytes("out.glb")) | Set-Content m/<Tên>.txt` (PowerShell).
+4. Thêm mục vào `HERO` và `KIT` với đúng tên file (không đuôi). In ra tên hoạt ảnh thật của model để điền `atk`:
+   `g.animations.map(c=>c.name)` trong `make()`.
+5. Thêm tên vào danh sách chọn nhân vật (màn chọn có ảnh chân dung dựng từ chính model).
+6. Mô phỏng cân bằng, chạy thử trên trình duyệt, rồi mở Pull Request.
+
+## Lưu ý kỹ thuật
+- Three.js phải đúng bản 0.160 (importmap ở đầu dau-tri.html); EduPlay dùng r128 riêng, không trộn.
+- Mỗi model nạp xong phải `clone()` vật liệu (code đã làm) để đổi màu hiệu ứng không ảnh hưởng nhân vật khác.
+- Máy lớp học yếu: giữ model nhẹ, tránh thêm quá nhiều đèn/bóng đổ.
