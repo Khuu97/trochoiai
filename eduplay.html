@@ -148,6 +148,14 @@ footer{max-width:1120px;margin:auto;padding:0 18px 40px;color:var(--mut);font-si
 .raid .rank div{background:#283456}
 .raid .endbox>*{margin:8px 0!important}
 @media(max-width:640px){.raid .qbox:not(.endbox){grid-template-columns:1fr}.raid .qo{padding:7px}.raid #hud .hp{font-size:13px}.raid #stage3d{height:210px}}
+</style><style>
+.pitch #setupTitle{background-image:linear-gradient(90deg,#071d24,transparent),url(art/g-penalty.svg)}
+.pitch #stage3d{height:clamp(235px,43vh,490px)}
+.pitch #hud .hp{max-width:260px;background:#071b28eb}
+.pitch #hud .cur{border-color:#ffcb42}
+.pitch .btn{background:#04745c}
+.pitch #hint span{font-size:23px;background:#062537}
+@media(max-width:700px){.pitch #hud .hp{font-size:12px}.pitch #stage3d{height:220px}}
 </style></head>
 <body>
 <header><div class="bar">
@@ -734,35 +742,88 @@ boss:{name:'Đại chiến BOSS',ic:'👾',desc:'Cả đội hợp sức hạ BO
  },
  check:()=>G.hp<=0||G.lives<=0},
 
-penalty:{name:'Sút phạt đền',ic:'⚽',desc:'Trả lời đúng để sút vào góc, sai thì thủ môn bắt gọn. Ai đủ bàn thắng trước sẽ thắng.',unit:'bàn',
+penalty:{name:'Sút phạt đền',ic:'⚽',desc:'Đúng ghi bàn, sai hoặc hết giờ bị cản phá. Các đội sút đủ vòng.',unit:'bàn',
  build(s){
-  s.add(M(Bx(120,.1,120),'#4ea65a',0,-.05,-20));
-  for(let i=0;i<6;i++)s.add(M(Bx(120,.02,5),i%2?'#4ea65a':'#58b365',0,0,-4-i*5+10));
-  const zz=-14;
-  s.add(M(Bx(.25,2.6,.25),'#fff',-3.8,1.3,zz),M(Bx(.25,2.6,.25),'#fff',3.8,1.3,zz),M(Bx(7.85,.25,.25),'#fff',0,2.6,zz));
-  const net=new THREE.Mesh(new THREE.PlaneGeometry(7.6,2.5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.25,side:THREE.DoubleSide}));net.position.set(0,1.25,zz-.6);s.add(net);
-  const k=person('#facc15');k.position.set(0,0,zz+.5);s.add(k);G.keeper=k;
-  const ball=M(Sp(.28),'#fff',0,.28,-3);s.add(ball);G.ball=ball;
-  G.teams.forEach(t=>t.obj=null);
-  return lookCam(0,2.3,3.5,0,1.3,-14);
- },
- async react(ok,t){
-  const ball=G.ball,k=G.keeper;ball.material.color.set(t.color);
-  ball.position.set(0,.28,-3);k.position.set(0,0,-13.5);k.rotation.z=0;
-  const side=Math.random()<.5?-1:1;
-  if(ok){
-    const tx=side*(2+Math.random()*1.3),ty=.6+Math.random()*1.5,kx=-side*2.4;
-    await Promise.all([anim(900,q=>{ball.position.set(tx*q,.28+(ty-.28)*q+Math.sin(q*Math.PI)*.9,-3-10.4*q);ball.rotation.x=q*14}),anim(700,q=>{const e=ease(q);k.position.x=kx*e;k.rotation.z=-Math.sign(kx)*e*1.2})]);
-    t.prog++;await sleep(500);
-  }else{
-    const tx=side*1.4;
-    await Promise.all([anim(800,q=>{ball.position.set(tx*q,.28+.7*Math.sin(q*Math.PI*.9)+.6*q,-3-10.2*q);ball.rotation.x=q*12}),anim(600,q=>{const e=ease(q);k.position.x=tx*e;k.rotation.z=-Math.sign(tx)*e*1.2})]);
-    await anim(450,q=>{ball.position.z=-13.2+4*q;ball.position.y=.28+Math.sin(q*Math.PI)*.8});
-    await sleep(300);
+  const g=G,n=g.teams.length;
+  g.rounds=Math.floor(g.pool.length/n);
+  g.pool.length=g.rounds*n;
+  s.background=new THREE.Color('#0c1534');
+  const box=(x,y,z,w,h,d,c)=>{const m=M(Bx(w,h,d),c,x,y,z);s.add(m);return m};
+  const white='#f4fbff';
+  for(let i=0;i<16;i++)box(0,-.08,9-i*2,90,.16,2,i%2?'#14785a':'#198962');
+  for(const [z,w] of [[-14,52],[-8.5,18.3],[2.5,40]])box(0,.012,z,w,.025,.09,white);
+  for(const d of [-1,1]){
+   box(d*9.15,.01,-11.25,.09,.02,5.5,white);
+   box(d*3.66,1.22,-14,.13,2.44,.13,white);
+   box(d*3.66,1.22,-15,.05,2.44,.05,white);
+   box(d*3.66,2.44,-14.5,.06,.06,1,white);
+   for(let i=0;i<9;i++)box(d*3.66,.25*i+.2,-14.5,.016,.016,1,white)
   }
-  ball.position.set(0,.28,-3);k.position.set(0,0,-13.5);k.rotation.z=0;
+  box(0,2.44,-14,7.45,.13,.13,white);
+  for(let i=-15;i<=15;i++)box(i*.24,1.22,-15,.018,2.44,.018,white);
+  for(let i=0;i<=10;i++)box(0,.244*i,-15,7.32,.016,.016,white);
+  for(let i=0;i<10;i++)box(0,i*.76+.4,-21-i,94,.82,1.1,i%2?'#293361':'#344677');
+  const fans=new THREE.InstancedMesh(Bx(.36,.46,.34),mat(white),1600);
+  for(let i=0;i<1600;i++){
+   const row=Math.floor(i/160);
+   fans.setMatrixAt(i,new THREE.Matrix4().makeTranslation((i%160-80)*.57,.99+row*.76,-21-row));
+   fans.setColorAt(i,new THREE.Color(['#ff6584','#74d5ff','#eeeaff','#ffbc57','#151f41'][Math.floor(Math.random()*5)]))
+  }
+  s.add(fans);
+  for(let j=-4;j<=4;j++){
+   box(j*9,9,-29,7,.52,.4,white);
+   box(j*9,.63,-19,8.9,1.25,.2,j%2?'#4645bd':'#096674');
+   box(j*9,1.28,-19,8.9,.08,.22,'#78fbff')
+  }
+  const ball=g.ball=M(Sp(.22),white,0,.22,-3);s.add(ball);
+  const vertices=new THREE.IcosahedronGeometry(1),points=vertices.attributes.position,used=new Set();
+  for(let i=0;i<points.count;i++){
+   const v=new THREE.Vector3().fromBufferAttribute(points,i),id=v.toArray().join();
+   if(used.has(id))continue;used.add(id);
+   const patch=M(Cy(.078,.014,5),'#101d34');patch.position.copy(v).multiplyScalar(.216);
+   patch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v);ball.add(patch)
+  }
+  vertices.dispose();
+  const k=g.keeper=person('#ffbb22');s.add(k);k.position.set(0,0,-13.55);
+  for(const d of [-1,1])k.add(M(Sp(.155),white,d*.46,.76,0));
+  const p=g.kicker=person(g.teams[0].color);s.add(p);p.rotation.y=Math.PI;
+  p.position.set(-1.44,0,-1.6);
+  for(const m of [p,k]){
+   m.add(M(Sp(.29),'#202037',0,1.84,0));
+   for(const leg of m.children.slice(0,2)){
+    leg.geometry.translate(0,-.35,0);leg.position.y=.7;
+    leg.add(M(Bx(.24,.15,.38),'#10162b',0,-.62,.05))
+   }
+  }
+  return lookCam(0,2.1,4,0,.84,-12,36)
  },
- check:()=>G.teams.some(t=>t.prog>=G.goal)},
+ status:()=> 'Vòng '+Math.max(1,Math.ceil(G.asked/G.teams.length))+'/'+G.rounds+' · Mốc '+G.goal+' bàn',
+ async react(ok,t){
+  const {ball,keeper:k,kicker:p}=G,side=Math.random()<.5?-1:1;
+  const tx=side*(ok?3.12:1.82),ty=ok?1.94:1.05;
+  await anim(540,q=>{
+    p.position.set(-1.44+1.27*q,Math.abs(Math.sin(q*2*Math.PI))*.06,-1.6-1.13*q);
+    p.children[0].rotation.x=q<.65?-Math.sin(q*7):.83*Math.sin((q-.65)*5);
+    p.children[1].rotation.x=q<.65?Math.sin(q*7):0
+  });
+  await anim(820,q=>{
+    const e=ease(Math.max(0,(q-.12)/.88)),d=ok?-side:side;
+    ball.position.set(tx*q,.22+(ty-.22)*q+2.25*q*(1-q),-3-(ok?11.76:10.29)*q);
+    ball.rotation.x=-q*24;p.children[0].rotation.x=.82*(1-q);
+    k.position.set(d*e*(ok?1.4:.84),.62*e+.42*Math.sin(e*Math.PI),-13.55);
+    k.rotation.z=-d*1.18*e
+  });
+  if(ok)t.prog++;
+  setHint(ok?'VÀO!  +1 bàn':'Thủ môn cản phá!');
+  updateHud();
+  await anim(670,q=>{
+   ball.position.set(tx*(1-q*.1),.22+(ty-.22)*(1-q*q),ok?-14.76+.44*q:-13.29+3.8*q);
+   k.position.y=.62-.25*q
+  });
+  await sleep(350);setHint('');
+  ball.position.set(0,.22,-3);k.position.set(0,0,-13.55);k.rotation.z=0;p.position.set(-1.44,0,-1.6)
+ },
+ check:()=>G.asked%G.teams.length===0&&(G.teams.some(t=>t.prog>=G.goal)||!G.pool.length)},
 
 climb:{name:'Chinh phục đỉnh núi',ic:'🧗',desc:'Mỗi câu đúng leo một bậc, sai thì trượt xuống một bậc. Ai chạm cờ trên đỉnh trước sẽ thắng.',unit:'bậc',
  build(s){
@@ -1053,6 +1114,12 @@ let setupKey=null;
 function openSetup(k){
   setupKey=k;$('#setup').hidden=false;$('#setupTitle').textContent='Thiết lập: '+DEFS[k].name;
   if(k==='race')raceSetup();
+  if(k==='penalty'){
+    document.body.classList.add('racing','raid','pitch');
+    $('#setupTitle').textContent='Sút phạt đền';
+    $('label[for=goal]').textContent='Mốc bàn thắng';
+    $('#stageWrap').append($('#overlay'));
+  }
   if(k==='boss'){
     document.body.classList.add('racing','raid');
     $('#setupTitle').textContent='Đại chiến BOSS';
@@ -1082,6 +1149,10 @@ function buildNames(){
     const dot=el('span','dot');dot.style.background=COLORS[i];l.prepend(dot);const inp=el('input');inp.id='tn'+i;inp.value=bot?'Bạn':'Đội '+(i+1);w.append(l,inp);box.append(w)}
   if(bot){const w=el('div');w.append(el('label',null,setupKey==='boss'?'Đồng đội':'Đối thủ'));const i=el('input');i.value='BOT';i.disabled=true;w.append(i);box.append(w)}
   $('#setupNote').textContent='Bộ đề: '+SET_NAME+' ('+bank.length+' câu). Đổi bộ đề ở tab Kho đề.';
+  if(setupKey==='penalty'){
+    const count=bot?2:n;
+    $('#setupNote').textContent=SET_NAME+' · Tối đa '+Math.floor(bank.length/count)+' lượt mỗi đội. Đúng ghi bàn, sai hoặc hết giờ bị cản phá. Khi có đội đạt mốc, các đội còn lại sút hết vòng. Hết vòng cuối, đội nhiều bàn nhất thắng. Bằng điểm thì đồng hạng.'+(bank.length%count?' Bỏ qua '+bank.length%count+' câu dư để chia đều lượt.':'')
+  }
   if(setupKey==='boss'){
     [...box.children].forEach((w,i)=>{
       const select=el('select');select.id='hero'+i;
@@ -1099,7 +1170,7 @@ $('#btnStart').onclick=()=>{
   const bot=$('#mode').value==='bot';const names=$$('#teamNames input').filter(i=>!i.disabled).map(i=>i.value.trim()||'Đội');
   const teams=names.map((nm,i)=>({name:nm,color:COLORS[i],prog:0,right:0,bot:false}));
   if(bot)teams.push({name:'BOT',color:COLORS[1],prog:0,right:0,bot:true});
-  if(setupKey==='boss'&&(!$('#goal').reportValidity()||!$('#secs').reportValidity()))return;
+  if(['boss','penalty'].includes(setupKey)&&(!$('#goal').reportValidity()||!$('#secs').reportValidity()))return;
   if(setupKey==='race'){
    for(const id of ['#goal','#secs'])if(!$(id).reportValidity())return;
    if($('#mode').value!=='team'&&+$('#goal').value>bank.length){
@@ -1129,7 +1200,7 @@ function startGame(key,teams,goal,secs){
 function stopGame(){
   if(G){G.over=true;G.cancel?.()}
   $('#racePanel').hidden=true;
-  if((G?.race||G?.key==='boss')&&R?.scene)R.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+  if((G?.race||G?.key==='boss'||G?.key==='penalty')&&R?.scene)R.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
   G=null;
   if(R){R.tw.splice(0).forEach(t=>{try{t.f(1)}catch(e){}t.r()});R.scene=null}
   const o=$('#overlay');if(o)o.textContent='';
@@ -1159,7 +1230,11 @@ async function play(g){
     const t=g.teams[g.cur];updateHud();
     const q=g.pool.pop();
     if(!q){finish('Đã hết câu hỏi trong kho đề.');return}
-    g.asked++;if(g.key==="boss")updateHud();
+    g.asked++;
+    if(g.key==='penalty'){
+      for(const mesh of g.kicker.children.slice(2,5))mesh.material.color.set(t.color);
+      updateHud()
+    }else if(g.key==='boss')updateHud();
     const ok=await ask(g,q,t);if(G!==g)return;
     if(ok)t.right++;
     await g.def.react(ok,t);if(G!==g)return;
@@ -1213,7 +1288,7 @@ function finish(reason){
   if(reason)box.append(el('div','note',reason));
   const rk=el('div','rank');
   rank.forEach((t,i)=>{
-    const pos=g.race?rank.findIndex(other=>other.prog===t.prog):i;
+    const pos=g.race||g.key==='penalty'?rank.findIndex(other=>other.prog===t.prog):i;
     const r=el('div');
     if(g.race&&pos===0)r.style.background='#fff4d6';
     r.append(el('span',null,(pos+1)+'. '+t.name),el('span',null,t.prog+' '+(g.race?'chặng':g.def.unit)+' · đúng '+t.right+' câu'));
@@ -1225,7 +1300,7 @@ function finish(reason){
   const row=el('div','row');row.style.justifyContent='center';
   const again=el('button','btn','Chơi lại');again.onclick=()=>startGame(g.key,g.teams.map(t=>({name:t.name,color:t.color,prog:0,right:0,bot:t.bot})),g.goal,g.secs);
   const back=el('button','btn sec','Về danh sách game');back.onclick=()=>$('#btnBack').click();
-  if(g.race||g.key==='boss'){
+  if(g.race||g.key==='boss'||g.key==='penalty'){
    const settings=el('button','btn','Đổi chế độ');
    settings.onclick=()=>{stopGame();$('#stageWrap').hidden=true;$('#gamePick').hidden=false;window.scrollTo(0,0)};
    row.append(settings);
