@@ -481,19 +481,21 @@ race:{name:'Đua xe 3D',ic:'🏎️',desc:'Trả lời đúng để xe lao về 
   const fx=L;for(let i=0;i<n*4;i++)for(let j=0;j<2;j++)s.add(M(Bx(.35,.03,n*sp/(n*4)),(i+j)%2?'#111':'#fff',fx+j*.35,.05,-n*sp/2+(i+.5)*(n*sp/(n*4))));
   s.add(M(Bx(.3,4,.3),'#9ca3af',fx,2,-n*sp/2-.5),M(Bx(.3,4,.3),'#9ca3af',fx,2,n*sp/2+.5),M(Bx(.4,.8,n*sp+1.4),'#f59f00',fx,4,0));
   G.teams.forEach((t,i)=>{
-    const c=new THREE.Group();
+    const detailed=garage.has(t.model),c=detailed?modelCar(t):new THREE.Group();
+    if(!detailed){
     c.add(M(Bx(2.55,.48,1.16),t.color,0,.51,0),M(Bx(1.08,.46,1),'#17243c',-.15,.91,0),
      M(Bx(1.1,.09,1.03),t.color,-.16,1.17,0),M(Bx(.18,.35,.22),'#101321',-1.1,.9,0),
      M(Bx(.36,.1,1.48),t.color,-1.1,1.13,0),M(Bx(.85,.03,.21),'#ffffff',.82,.77,0));
     for(const side of [-1,1])c.add(M(Bx(.1,.14,.31),'#fff6bd',1.28,.56,side*.36));
     [[-.7,.5],[.7,.5],[-.7,-.5],[.7,-.5]].forEach(p=>{const w=M(Cy(.3,.25),'#111',p[0],.3,p[1]*1.1);w.rotation.x=Math.PI/2;c.add(w)});
+    }
     c.position.set(0,.05,(i-(n-1)/2)*sp);s.add(c);t.obj=c;
   });
   return lookCam(L/2,Math.max(9,L*.42),n*sp/2+Math.max(10,L*.55),L/2,0,0);
  },
  async react(ok,t){
   const o=t.obj;
-  if(ok){t.prog++;const a=o.position.x,b=t.prog*(G.L+.4)/G.goal;await anim(750,k=>{o.position.x=a+(b-a)*ease(k)})}
+  if(ok){t.prog++;const a=o.position.x,b=t.prog*(G.L+.4)/G.goal;await anim(750,k=>{drive(t,a+(b-a)*ease(k))})}
   else{await anim(700,k=>{o.rotation.y=Math.sin(k*Math.PI*4)*.7*(1-k)})}
  },
  check:()=>G.teams.some(t=>t.prog>=G.goal)},
@@ -654,13 +656,62 @@ function renderGameGrid(){
     c.onclick=()=>openSetup(k);g.append(c);
   });
 }
+// Hai mẫu GLB nguyên bản. Chỉ tải bộ đọc r128 khi mở Đua xe.
+const garage=new Map();
+async function loadGarage(){
+ const button=$('#btnStart');
+ button.disabled=true;button.textContent='Đang tải xe…';
+ try{
+  await Promise.race([new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+   script.onload=resolve;script.onerror=reject;document.head.append(script)
+  }).then(()=>Promise.all(['comet','nova'].map(async key=>{
+   const res=await fetch('race/'+key+'.txt');
+   if(!res.ok)throw Error('GLB');
+   const buffer=Uint8Array.from(atob(await res.text()),x=>x.charCodeAt(0)).buffer;
+   const gltf=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(buffer,'',ok,no));
+   garage.set(key,gltf.scene)
+  }))),sleep(12000)])
+ }catch{ /* Xe đơn giản vẫn dùng được khi thiếu tài nguyên. */ }
+ button.disabled=false;button.textContent='Xuất phát';
+ if(garage.size<2)$('#howRace').append(' Xe chưa tải được sẽ dùng mẫu cơ bản.')
+}
+function modelCar(t){
+ const car=garage.get(t.model).clone(true);
+ const palette={body:t.color,glass:0x182940,trim:0x111424,tire:0x090c17,rim:0x313350,hub:t.color,spoke:0xc6e1fd,front:0xfff7cc,rear:0xff1133,stripe:0xfffcdf};
+ t.wheels=[];
+ car.traverse(m=>{
+  if(!m.isMesh)return;
+  const key=m.name.split('_')[0];
+  m.geometry=m.geometry.clone();
+  m.geometry.computeVertexNormals();
+  m.material=new THREE.MeshPhongMaterial({color:palette[key],side:THREE.DoubleSide,flatShading:true,shininess:42});
+  if(key==='front'||key==='rear')m.material.emissive.set(palette[key]);
+  if(['tire','rim','hub','spoke'].includes(key)){
+   m.geometry.computeBoundingBox();m.geometry.boundingBox.getCenter(m.position);
+   m.geometry.center();t.wheels.push(m)
+  }
+ });
+ const shadow=M(new THREE.CircleGeometry(1,24),0x050715,0,.026,0);
+ shadow.scale.set(2.12,1.2,1);shadow.rotation.x=-Math.PI/2;
+ shadow.material.transparent=true;shadow.material.opacity=.6;car.add(shadow);
+ return car
+}
+function drive(t,x){
+ const dx=x-t.obj.position.x;
+ for(const wheel of t.wheels||[])wheel.rotation.z-=dx/.406;
+ t.obj.position.x=x
+}
+
 function raceSetup(){
+ loadGarage();
  document.body.classList.add('racing');
  const select=$('#mode');
  select.replaceChildren(...[['solo','Tự đua · tính giờ'],['bot','Đua với máy'],['duo','Hai đội · 1–1'],['team','Luân phiên · 2–4 đội']].map(([v,s])=>new Option(s,v)));
  $('label[for=goal]').textContent='Số chặng về đích';
  $('#setupTitle').textContent='ĐUA XE 3D';
- $('#btnStart').textContent='Xuất phát';
+
 }
 function raceNames(){
  const mode=$('#mode').value,duo=mode==='duo',bot=mode==='bot';
@@ -672,7 +723,9 @@ function raceNames(){
   const box=el('div'),label=el('label',null,count===1?'Tên tay đua':'Tên đội '+(i+1)),input=el('input');
   input.id=label.htmlFor='tn'+i;input.maxLength=22;
   input.value=count===1?'Bạn':duo?['Đội Đỏ','Đội Xanh'][i]:'Đội '+(i+1);
-  box.append(label,input);$('#teamNames').append(box)
+  const model=el('select');model.id='car'+i;model.setAttribute('aria-label','Mẫu xe '+(i+1));
+  model.append(new Option('Comet · GT','comet'),new Option('Nova · Sport','nova'));model.selectedIndex=i%2;
+  model.style.marginTop='6px';box.append(label,input,model);$('#teamNames').append(box)
  }
  $('#setupNote').textContent=SET_NAME+' · '+bank.length+' câu';
  $('#howRace').hidden=false;
@@ -813,7 +866,7 @@ function startGame(key,teams,goal,secs){
   stopGame();
   const def=DEFS[key];
   G={key,def,teams,goal,secs,cur:0,asked:0,pool:shuffle(bank),over:false};
-  if(key==='race'){G.race=$('#mode').value;G.elapsed=0;window.scrollTo(0,0)}
+  if(key==='race'){teams.forEach((t,i)=>t.model=$('#car'+i)?.value||'nova');G.race=$('#mode').value;G.elapsed=0;window.scrollTo(0,0)}
   $('#gname').textContent=def.name;$('#overlay').textContent='';setHint('');
   resize();
   const scene=newScene(key==='boss'?'#2a2f4a':key==='penalty'?'#9fd3ff':'#bfe0ff');
