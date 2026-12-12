@@ -699,6 +699,13 @@ function footballer(color,keeper=false){
  };
  return root
 }
+function trailMove(t,camp,ok){
+ if(ok&&t.prog+1===camp)return {next:camp,clip:true,notice:'Đến trạm · Nhận 1 móc khóa'};
+ if(ok)return {next:t.prog+1,clip:t.clip};
+ if(t.prog===camp)return {next:camp,clip:t.clip,notice:'Trạm nghỉ giữ vị trí'};
+ if(t.prog>camp&&t.clip)return {next:t.prog,clip:false,notice:'Đã dùng móc khóa · Giữ vị trí'};
+ return {next:Math.max(0,t.prog-1),clip:false}
+}
 const DEFS={
 race:{name:'Đua xe 3D',ic:'🏎️',desc:'Trả lời đúng để xe lao về phía vạch đích. Sai thì xe bị trượt bánh.',unit:'bước',
  build(s){
@@ -941,33 +948,97 @@ climb:{name:'Chinh phục đỉnh núi',ic:'🧗',desc:'Đúng lên một bậc,
   $('#gname').textContent=$('#trail').selectedOptions[0].textContent;
   s.background=new THREE.Color(sky);
   const width=Math.max(Math.min(32,Math.max(14,7*$('#stage3d').clientWidth/$('#stage3d').clientHeight)),goal*1.95),step=width/goal,rise=4.1/goal;
-  const point=(i,l)=>new THREE.Vector3(-width/2+i*step,i*rise,(l-(n-1)/2)*3.35);
+  const depth=n*3.35+.8;
+  const point=(i,l)=>new THREE.Vector3(-width/2+i*step,
+    i*rise+.21*Math.sin(i*1.75),(l-(n-1)/2)*3.35+.42*Math.sin(i*1.45));
   g.point=point;
+  g.camp=Math.floor(goal/2);
+  g.hazard=i=>i>0&&i<goal&&i%3===2;
   const cone=(r,h,c,x,y,z)=>s.add(M(new THREE.ConeGeometry(r,h,7),c,x,y,z));
   for(let i=-14;i<=14;i++){
    const x=i*4.7,h=7+4*Math.sin(i*3.7)**2,z=-12-Math.abs(i%3);
    cone(6,h,peak,x,-9+h/2,z);
-   cone(1.55,h*.26,'#fff3ef',x,-9+h*.87,z);
+   cone(1.55,h*.26,theme===1?'#ffcf97':'#fff3ef',x,-9+h*.87,z)
   }
-  for(let i=0;i<=goal;i++){
-   const {x,y}=point(i,0);
-   const depth=n*3.35+.8;
-   s.add(M(Bx(step+.01,12+y,depth),rock,x,(y-12)/2,0));
-   s.add(M(Bx(step,.22,depth),cap,x,y-.11,0));
-   for(const sign of [-1,1]){
-     const z=sign*(depth/2-.44);
-     if((i+(sign+1)/2)%3===0){
-       for(let j=0;j<3;j++)cone(.46-.08*j,.94,theme===0&&j===2?cap:tree,x+.23,y+.46+j*.31,z)
-     }else s.add(M(new THREE.DodecahedronGeometry(.32),rock,x,y,z))
-   }
+  // A continuous ridge with a faceted cliff below the paths.
+  function strip(rows,color){
+    const xyz=[];
+    for(let j=1;j<rows.length;j++){
+      const [a,b]=rows[j-1],[c,d]=rows[j];
+      for(const v of [a,b,c,c,b,d])xyz.push(v.x,v.y,v.z)
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));geo.computeVertexNormals();
+    const mesh=M(geo,color);mesh.material.side=THREE.DoubleSide;s.add(mesh)
   }
+  const steps=Array.from({length:goal*4+5},(_,j)=>(j-2)/4);
+  const ridge=steps.map(i=>{
+    const v=point(i,(n-1)/2);v.y-=.08;
+    return [v.clone().add(new THREE.Vector3(0,0,-depth/2)),v.clone().add(new THREE.Vector3(0,0,depth/2))]
+  });
+  strip(ridge,cap);
+  strip(ridge.map(([,v],j)=>[v,new THREE.Vector3(v.x,-9,v.z+1+Math.cos(j*2))]),rock);
+  for(const i of steps.filter(i=>Number.isInteger(i))){
+    const {x,y,z}=point(i,0);
+    for(let j=0;j<3;j++)cone(.58-.12*j,1.12,theme===0&&j===2?cap:tree,x-.3,y+.4+j*.39,z-1.48);
+    const v=point(i,n-1);
+    s.add(M(new THREE.DodecahedronGeometry(.44),rock,x+.3,y-.22,v.z+1.97))
+  }
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const particles=new THREE.BufferGeometry(),coords=new Float32Array(3*(theme===0?300:145));
+  for(let i=0;i<coords.length;i+=3){
+    coords[i]=Math.random()*54-27;coords[i+1]=Math.random()*19-4;coords[i+2]=Math.random()*18-9
+  }
+  const attr=new THREE.BufferAttribute(coords,3);particles.setAttribute('position',attr);
+  const weather=new THREE.Points(particles,new THREE.PointsMaterial({
+    color:['#ffffff','#ffdb8c','#eaffbf'][theme],size:theme===0?3:2,sizeAttenuation:false,
+    transparent:true,opacity:.84,depthWrite:false
+  }));
+  weather.frustumCulled=false;weather.visible=!reduced;s.add(weather);
+  g.pulse=(time,dt)=>{
+    if(reduced)return;
+    for(let i=0;i<coords.length;i+=3){
+      coords[i]+=dt*((theme===1?3:.6)+Math.sin(time+i));
+      coords[i+1]-=dt*(theme===0?1.7:theme===1?.35:1);
+      if(coords[i]>27)coords[i]-=54;
+      if(coords[i+1]<-4)coords[i+1]+=19
+    }
+    attr.needsUpdate=true
+  };
   g.teams.forEach((t,l)=>{
+    const band=(lo,hi,color,offset)=>strip(steps.map(i=>{
+      const a=point(i,l);a.y+=offset;
+      const b=a.clone();a.z+=lo;b.z+=hi;return [a,b]
+    }),color);
+    band(-.77,.77,theme===0?'#94b7ce':'#c99c6b',0);
+    band(.77,.91,t.color,.008);
     for(let i=0;i<=goal;i++){
      const {x,y,z}=point(i,l);
-     s.add(M(Bx(step,.04,1.82),theme===0?'#a4c6dc':'#c59c71',x,y+.01,z));
-     s.add(M(Bx(step,.05,.115),t.color,x,y+.02,z+.88));
-     s.add(M(Cy(.28,.06,8),t.color,x,y+.04,z));
+     s.add(M(Cy(.25,.06,8),t.color,x,y+.04,z));
+     if(g.hazard(i)){
+       const v=point(i-.42,l);
+       for(let j=-1;j<=1;j++)s.add(M(new THREE.OctahedronGeometry(.32),rock,v.x,v.y+.13,v.z+j*.42));
+       s.add(M(Cy(.13,.53,6),'#ff642e',v.x,v.y+.21,v.z-.78))
+     }
     }
+    const camp=point(g.camp,l);
+    const tent=M(new THREE.ConeGeometry(.77,1.1,4),'#ff922f',camp.x,camp.y+.5,camp.z-.98);
+    tent.rotation.y=Math.PI/4;s.add(tent);
+    s.add(M(Bx(.28,.4,.04),'#412c42',camp.x,camp.y+.2,camp.z-.56));
+    const cable=new THREE.BufferGeometry(),wire=new THREE.BufferAttribute(new Float32Array(27),3);
+    cable.setAttribute('position',wire);
+    const rope=new THREE.Line(cable,new THREE.LineBasicMaterial({color:'#372843'}));
+    rope.frustumCulled=false;s.add(rope);
+    const hook=M(Cy(.055,1.12,8),'#febe43');s.add(hook);
+    t.secure=()=>{
+      const a=t.obj.position,b=point(Math.min(goal,t.prog+1),l);
+      hook.position.set(b.x,b.y+.54,b.z+.68);
+      for(let i=0;i<=8;i++){
+        const k=i/8;
+        wire.setXYZ(i,a.x+(b.x-a.x)*k,a.y+.84+(b.y+.94-a.y-.84)*k-.15*Math.sin(Math.PI*k),a.z+(b.z+.68-a.z)*k)
+      }
+      wire.needsUpdate=true
+    };
     const end=point(goal,l);
     s.add(M(Cy(.04,2.35), '#25324a',end.x+.55+l*.24,end.y+1.18,end.z-.45),
       M(Bx(.88,.52,.08),t.color,end.x+1+l*.24,end.y+2.06,end.z-.45));
@@ -994,19 +1065,49 @@ climb:{name:'Chinh phục đỉnh núi',ic:'🧗',desc:'Đúng lên một bậc,
     const half=Math.max(4.58+(n-2)*.97,(width/2+3.1)/aspect);
     cam.left=-half*aspect;cam.right=half*aspect;cam.top=half;cam.bottom=-half
   };
+  const wind=g.pulse;
+  const focus=$('#followTrail');
+  g.pulse=(time,dt)=>{
+    wind(time,dt);
+    for(const team of g.teams)team.secure();
+    const follow=focus.checked&&!reduced&&!g.over;
+    const xs=g.teams.map(t=>t.obj.position.x),ys=g.teams.map(t=>t.obj.position.y);
+    const left=Math.min(...xs),right=Math.max(...xs);
+    const spread=Math.max(...ys)-Math.min(...ys);
+    const targetX=follow?(left+right)/2+Math.min(3,Math.max(0,width/2-right)*.4):0;
+    const targetY=follow?(Math.min(...ys)+Math.max(...ys))/2-2.05:0;
+    const blend=1-Math.exp(-5*dt);
+    cam.position.x+=(targetX-cam.position.x)*blend;
+    cam.position.y+=(24+targetY-cam.position.y)*blend;
+    const margin=Math.max(Math.abs(left-cam.position.x),Math.abs(right-cam.position.x))+3.6;
+    const fitY=2.45+(n-2)*.9+spread*.46+Math.abs(24+targetY-cam.position.y);
+    const zoom=follow?Math.min(1.65,cam.right/margin,cam.top/fitY):1;
+    cam.zoom+=(Math.max(.86,zoom)-cam.zoom)*blend;
+    cam.updateProjectionMatrix()
+  };
   return cam
  },
  status:()=> 'Vòng '+Math.max(1,Math.ceil(G.asked/G.teams.length))+'/'+G.rounds+' · Đỉnh '+G.goal+' bậc',
  async react(ok,t){
-  const p=t.obj,start=p.position.clone(),next=Math.max(0,t.prog+(ok?1:-1)),end=G.point(next,G.cur);
+  const move=trailMove(t,G.camp,ok);
+  const p=t.obj,start=p.position.clone(),next=move.next,end=G.point(next,G.cur);
+  const hazard=G.hazard(t.prog+1);
+  const stone=hazard?M(new THREE.DodecahedronGeometry(.38),'#594e52'):null;
+  if(stone)R.scene.add(stone);
   await anim(850,q=>{
     const k=ease(q),arc=Math.sin(q*Math.PI);
-    p.position.lerpVectors(start,end,k);p.position.y+=arc*(ok?.66:.28);
+    p.position.lerpVectors(start,end,k);p.position.y+=arc*(ok?(hazard?1.25:.66):.28);
+    if(stone){
+      const v=G.point(t.prog+1-1.55*q,G.cur);
+      stone.position.set(v.x,v.y+.4+.16*Math.abs(Math.sin(3*q*Math.PI)),v.z+.34);
+      stone.rotation.z=9*q
+    }
     p.rotation.z=(ok?-.19:.46)*arc;
     t.feet.forEach((foot,i)=>foot.position.x=.055+(i?1:-1)*Math.sin(4*Math.PI*q)*.18)
   });
-  t.prog=next;updateHud();
-  setHint(next===G.goal?'Đã chạm cờ!':ok?'Lên 1 bậc':start.x===end.x?'Đang ở chân núi':'Lùi 1 bậc');
+  if(stone){R.scene.remove(stone);stone.geometry.dispose();stone.material.dispose()}
+  t.prog=next;t.clip=move.clip;updateHud();
+  setHint(move.notice|| (next===G.goal?'Đã chạm cờ!':ok?(hazard?'Vượt đá lăn · +1 bậc':'Lên 1 bậc'):start.x===end.x?'Đang ở chân núi':'Lùi 1 bậc'));
   await sleep(700);setHint('')
  },
  check:()=>G.asked%G.teams.length===0&&(G.teams.some(t=>t.prog>=G.goal)||!G.pool.length)},
@@ -1283,7 +1384,12 @@ function openSetup(k){
     const trail=el('select');trail.id='trail';
     ['Đỉnh tuyết','Hẻm núi hoàng hôn','Rừng thông'].forEach(name=>trail.add(new Option(name)));
     const label=el('label',null,'Địa hình');label.htmlFor='trail';
-    $('#teamNames').before(label,trail);
+    const follow=el('input');follow.type='checkbox';follow.id='followTrail';
+    follow.checked=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    follow.style.width='auto';
+    const toggle=el('label');toggle.append(follow,' Camera bám đoàn leo núi');
+    if(!follow.checked)toggle.hidden=true;
+    $('#teamNames').before(label,trail,toggle);
     $('#stageWrap').append($('#overlay'));$('#goal').oninput=climbNote;
     $('#stage3d').before($('#hud'));
   }
@@ -1316,8 +1422,9 @@ function raidInfo(){
  $('#setupNote').textContent=SET_NAME+' · '+bank.length+' câu. Cần '+hp+' câu đúng để thắng. Cả lớp có '+Math.ceil(hp*.6)+' mạng chung. Thông thường, sai hoặc hết giờ mất 1 mạng. Các đội lần lượt trả lời, có thể bù điểm cho nhau.';
 }
 function climbNote(){
+ const camp=Math.floor((+$('#goal').value||6)/2);
  const n=$('#mode').value==='bot'?2:+$('#nTeams').value,rounds=Math.floor(bank.length/n);
- $('#setupNote').textContent=SET_NAME+' · Tối đa '+rounds+' lượt mỗi đội. Đúng lên 1 bậc, sai hoặc hết giờ lùi 1 bậc. Khi có đội chạm cờ, chơi hết vòng. Đội đứng cao nhất thắng, cùng bậc đồng hạng.'+(rounds<+$('#goal').value?' Đề ngắn hơn đường leo, sẽ xếp hạng theo độ cao.':'')+(bank.length%n?' Không dùng '+bank.length%n+' câu dư.':'')
+ $('#setupNote').textContent=SET_NAME+' · Tối đa '+rounds+' lượt mỗi đội. Đúng lên 1 bậc, vượt cả đá lăn. Sai hoặc hết giờ lùi 1 bậc. Trạm ở bậc '+camp+' giữ mốc và tặng 1 móc khóa, tự dùng để chặn lần trượt đầu tiên phía trên trạm. Khi có đội chạm cờ, chơi hết vòng. Đội đứng cao nhất thắng, cùng bậc đồng hạng.'+(rounds<+$('#goal').value?' Đề ngắn hơn đường leo, sẽ xếp hạng theo độ cao.':'')+(bank.length%n?' Không dùng '+bank.length%n+' câu dư.':'')
 }
 function buildNames(){
   if(setupKey==="race")return raceNames();
@@ -1398,7 +1505,7 @@ function updateHud(){
   G.teams.forEach((t,i)=>{
     const d=el('div','hp'+(i===G.cur&&!G.over&&(!G.race||G.race==='team')?' cur':''));
     const top=el('div','t');const nm=el('span');const dot=el('span','dot');dot.style.background=t.color;nm.append(dot,document.createTextNode(t.name));
-    top.append(nm,el('span',null,G.race?(t.message?t.message+' · ':'')+t.prog+'/'+G.goal+' chặng':t.prog+' '+G.def.unit));
+    top.append(nm,el('span',null,G.race?(t.message?t.message+' · ':'')+t.prog+'/'+G.goal+' chặng':t.prog+' '+G.def.unit+(t.clip?' · 1 móc':'')));
     const b=el('div','b'),f=el('i');f.style.width=Math.max(0,Math.min(100,t.prog/max*100))+'%';f.style.background=t.color;b.append(f);d.append(top,b);hud.append(d);
   });
   $('#status').textContent=G.def.status?G.def.status():'Câu '+G.asked+' · còn '+G.pool.length+' câu';
@@ -1428,6 +1535,7 @@ function ask(g,q,t){
     const ov=$('#overlay');ov.textContent='';
     const box=el('div','qbox');
     const qh=el('div','qh');const who=el('span');const dot=el('span','dot');dot.style.background=t.color;who.append(dot,document.createTextNode(t.name+(t.hero?' · '+t.hero:'')+(t.bot?' (BOT)':'')));
+    if(g.key==='climb'&&g.hazard(t.prog+1))who.append(' · Đá lăn phía trước');
     const {seconds,hint}=raidTurn(g);if(hint)who.append(' · '+hint);
     const tmTxt=el('span',null,seconds+'s');qh.append(who,el('span',null,'Câu '+g.asked),tmTxt);
     const tm=el('div','tm'),bar=el('i');tm.append(bar);
