@@ -60,8 +60,8 @@ ul{text-align:left;margin:8px auto;max-width:42em;padding-left:1.2em}
 <div class="setbar"><label>Bộ đề <select id="set"></select></label><a href="#" id="toKho" style="color:var(--do);font-weight:800">Mở Kho đề ↗</a><span class="hide"><button id="bNew"></button><button id="bEdit"></button><button id="bDel"></button></span></div>
 <div class="setbar"><label>Chế độ <select id="combat"><option value="classic">Cơ bản</option><option value="tactics">Chiến thuật</option></select></label></div>
 <div class="teams">
-<div class="team"><input id="n0" value="Đội Xanh" maxlength="16" aria-label="Tên đội bên trái"><div class="cards" id="k0"></div><div class="info" id="i0"></div></div>
-<div class="team red"><input id="n1" value="Đội Đỏ" maxlength="16" aria-label="Tên đội bên phải"><div class="cards" id="k1"></div><div class="info" id="i1"></div></div>
+<div class="team"><input id="n0" value="Đội Xanh" maxlength="16" aria-label="Tên đội bên trái"><figure><canvas id="preview0" width="384" height="384" aria-hidden="true"></canvas><figcaption id="name0"></figcaption></figure><div class="cards" id="k0"></div><div class="info" id="i0"></div></div>
+<div class="team red"><input id="n1" value="Đội Đỏ" maxlength="16" aria-label="Tên đội bên phải"><figure><canvas id="preview1" width="384" height="384" aria-hidden="true"></canvas><figcaption id="name1"></figcaption></figure><div class="cards" id="k1"></div><div class="info" id="i1"></div></div>
 </div>
 <button class="go" data-mode="2">Hai đội đối đầu</button><button class="go" data-mode="1">Đấu với máy</button>
 <p id="load">Đang tải nhân vật 3D…</p>
@@ -158,6 +158,7 @@ function show(id){['home','game','end'].forEach(x=>$(x).classList.toggle('hide',
 
 [0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p)};$('k'+p).append(b)}));
 function info(p){const h=HERO[pickC[p]];[...$('k'+p).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pickC[p]));
+ $('name'+p).textContent=h.ten;
  const row=(n,v,max,t)=>`<div class="stat"><span>${n}</span><div><i style="width:${v/max*100}%"></i></div><b>${t}</b></div>`;
  $('i'+p).innerHTML=row('Máu',h.hp,120,h.hp)+row('Công',h.cong,14,h.cong)+row('Thủ',h.thu,20,h.thu+'%')+`<p>${h.mo}</p><p>✨ <b>${h.chieu}:</b> ${h.um}.</p>`}
 info(0);info(1);
@@ -521,14 +522,32 @@ new ResizeObserver(()=>{if(mode==='game')size()}).observe(document.getElementByI
 function view(v){mode=v;requestAnimationFrame(size)}
 addEventListener('resize',size);new ResizeObserver(size).observe(document.getElementById('panels'));size();
 // ảnh chân dung cho thẻ chọn
-async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(256,256);
+let preview;
+async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(384,384);
  const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,50);c.position.set(1.6,2,5.6);c.lookAt(0,1.25,0);
  sc.add(new THREE.HemisphereLight('#ffffff','#667766',2.4));const l=new THREE.DirectionalLight('#ffffff',1.6);l.position.set(3,5,4);sc.add(l);
- for(const n in KIT){const a=await make(0,n);a.o.position.set(0,0,0);a.o.rotation.y=.35;a.mix.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL();
+ const models=new Map();for(const n in KIT){const a=await make(0,n);models.set(n,a);a.o.position.set(0,0,0);a.o.rotation.y=.35;a.mix.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL();
   document.querySelectorAll(`.card[data-k="${n}"] img`).forEach(e=>e.src=url);sc.remove(a.o)}
- r.dispose();r.forceContextLoss()}
+ const ctx=[0,1].map(i=>document.getElementById('preview'+i).getContext('2d'));
+ let last=-1,previous='';
+ preview=now=>{
+  const key=pickC.join('/');
+  if(key===previous&&(motion.matches||now-last<50))return;
+  const dt=Math.min(.1,(now-last)/1000);last=now;previous=key;
+  for(const n of new Set(pickC)){
+   const a=models.get(n);
+   a.mix.update(motion.matches?0:dt);
+   a.o.rotation.y=.75+(motion.matches?0:.19*Math.sin(now*.001));
+   sc.add(a.o);r.render(sc,c);sc.remove(a.o);
+   ctx.forEach((context,i)=>{
+    if(pickC[i]!==n)return;
+    context.clearRect(0,0,384,384);
+    context.drawImage(r.domElement,0,0)
+   })
+  }
+ }}
 const clock=new THREE.Clock();
-R.setAnimationLoop(()=>{if(mode==='home'&&!busy){clock.getDelta();return}let dt=Math.min(clock.getDelta(),.05);for(const gem of jewels)gem.rotation.y+=dt*1.8;
+R.setAnimationLoop(()=>{if(mode==='home'&&!busy){preview?.(performance.now());clock.getDelta();return}let dt=Math.min(clock.getDelta(),.05);for(const gem of jewels)gem.rotation.y+=dt*1.8;
  const seconds=clock.elapsedTime;
  flames.forEach((m,i)=>{m.scale.y=1.85+(motion.matches?0:.36*Math.sin(seconds*11+i*5));m.rotation.z=.2*(i%3-1)});
  const real=dt;if(slow>0){slow-=real;dt*=.25}
@@ -605,6 +624,20 @@ body:not(.play) #stage,body:has(#home:not(.hide)) #bHome{visibility:hidden}
 .skills button:disabled{color:#b2b7cb;background:#10152a}
 .skills button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:750}
 @media(max-width:760px){.skills:not([hidden]){grid-template-columns:1fr 1fr}}
+</style><style>
+.team{display:grid;grid-template-columns:43% 57%;align-items:center;row-gap:6px}
+.team input{grid-column:1/-1;justify-self:center}
+.team figure{min-width:0;position:relative;background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--accent) 33%,transparent),transparent 70%)}
+.team figure:before{content:"";position:absolute;inset:76% 12% 14%;border:2px solid var(--accent);border-radius:100%;box-shadow:0 0 14px var(--accent)}
+.team canvas{position:relative;display:block;width:100%;margin:auto;max-width:32vh}
+.red canvas{transform:scaleX(-1)}
+.team figcaption{font-size:clamp(18px,1.6vw,30px);color:var(--accent);font-weight:900;font-style:italic}
+.team .cards{grid-column:1/-1;grid-row:3;margin:6px 0}
+.team .info{grid-column:2;grid-row:2}
+.team .card img{height:clamp(56px,10vh,100px)}
+.team.red figure{grid-column:2;grid-row:2}
+.team.red .info{grid-column:1}
+@media(max-width:1050px){.team,.team.red{display:flex;flex-direction:column}.team .cards,.team .info{width:100%}.team figure{width:min(190px,70%)}}
 </style></body>
 </html>
 
