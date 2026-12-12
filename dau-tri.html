@@ -58,6 +58,7 @@ ul{text-align:left;margin:8px auto;max-width:42em;padding-left:1.2em}
 #edmsg{font-weight:700;white-space:pre-wrap}
 </style>
 <div class="setbar"><label>Bộ đề <select id="set"></select></label><a href="#" id="toKho" style="color:var(--do);font-weight:800">Mở Kho đề ↗</a><span class="hide"><button id="bNew"></button><button id="bEdit"></button><button id="bDel"></button></span></div>
+<div class="setbar"><label>Chế độ <select id="combat"><option value="classic">Cơ bản</option><option value="tactics">Chiến thuật</option></select></label></div>
 <div class="teams">
 <div class="team"><input id="n0" value="Đội Xanh" maxlength="16" aria-label="Tên đội bên trái"><div class="cards" id="k0"></div><div class="info" id="i0"></div></div>
 <div class="team red"><input id="n1" value="Đội Đỏ" maxlength="16" aria-label="Tên đội bên phải"><div class="cards" id="k1"></div><div class="info" id="i1"></div></div>
@@ -66,10 +67,15 @@ ul{text-align:left;margin:8px auto;max-width:42em;padding-left:1.2em}
 <p id="load">Đang tải nhân vật 3D…</p>
 <details><summary>Luật chơi</summary><ul>
 <li>Mỗi đội có <b>câu hỏi riêng</b>, bốc ngẫu nhiên. Hai đội trả lời cùng lúc, không chờ nhau.</li>
-<li><b>Đúng:</b> ra đòn, trả lời càng nhanh đòn càng mạnh. Sau đó có câu mới.</li>
+</ul><ul id="advanced" hidden>
+<li>Chọn kỹ năng trước khi trả lời. Mỗi câu mặc định là Đánh. Chỉ trừ MP khi đúng, sau đó cộng 30 MP trong 5 giây đầu, 25 MP trong 5 giây tiếp theo hoặc 20 MP nếu chậm hơn. Tối đa 100 MP.</li>
+<li>Thủ (20 MP) giảm 70% sát thương đòn kế. Hồi máu (40 MP) hồi 15% máu tối đa. Tuyệt chiêu (100 MP) theo nhân vật.</li>
+<li>Mỗi mốc 3 câu đúng liên tiếp tăng 50% sát thương nếu tấn công. Mỗi mốc 5 câu hồi 10% máu. Pháp sư nhận thêm 5 MP và sát thương cơ sở tăng từ 12 lên 12,4.</li>
+<li>Sai mất 5 HP. Hết 20 giây mất lượt. Cả hai đều ngắt chuỗi đúng.</li>
+</ul><ul id="basic"><li><b>Đúng:</b> ra đòn, trả lời càng nhanh đòn càng mạnh. Sau đó có câu mới.</li>
 <li><b>Sai hoặc quá 20 giây:</b> bị đối thủ phản đòn, xem đáp án 3 giây rồi sang câu mới.</li>
 <li><b>Đúng 3 câu liên tiếp:</b> tung tuyệt chiêu.</li>
-<li><b>Thắng:</b> đối thủ hết máu. Hết 3 phút thì đội còn tỉ lệ máu cao hơn thắng.</li>
+</ul><ul><li><b>Thắng:</b> đối thủ hết máu. Hết 3 phút thì đội còn tỉ lệ máu cao hơn thắng.</li>
 <li>Chạm vào đáp án ở khung đội mình. Bàn phím: đội trái 1 2 3 4, đội phải 7 8 9 0.</li>
 </ul></details>
 </main>
@@ -105,8 +111,8 @@ ul{text-align:left;margin:8px auto;max-width:42em;padding-left:1.2em}
 <div class="bars"><div class="bar" id="b0"><span></span><div class="hp"><i style="background:var(--lam)"></i></div><div class="combo"></div></div><div id="time">3:00</div><div class="bar r" id="b1"><span></span><div class="hp"><i style="background:var(--do)"></i></div><div class="combo"></div></div></div>
 <div id="banner" aria-live="polite"></div>
 <div class="panels" id="panels">
-<div class="panel" id="p0"><div class="clock"><i></i></div><div class="qt"></div><div class="opts"></div><div class="fb"></div></div>
-<div class="panel r" id="p1"><div class="clock"><i></i></div><div class="qt"></div><div class="opts"></div><div class="fb"></div></div>
+<div class="panel" id="p0"><div class="clock"><i></i></div><div class="qt"></div><div class="skills" hidden></div><div class="opts"></div><div class="fb"></div></div>
+<div class="panel r" id="p1"><div class="clock"><i></i></div><div class="qt"></div><div class="skills" hidden></div><div class="opts"></div><div class="fb"></div></div>
 </div>
 </section>
 
@@ -158,9 +164,15 @@ info(0);info(1);
 
 function bar(p){const t=team[p],el=$('b'+p),h=HERO[t.k],v=Math.max(0,t.shown);
  el.querySelector('span').textContent=`${t.name} · ${h.ten} · ${v}/${h.hp}${t.shield?' 🛡️':''}`;el.querySelector('.hp i').style.width=v/h.hp*100+'%';
- el.querySelector('.combo').textContent=t.streak%3?`🔥 ${t.streak%3}/3 tới tuyệt chiêu`:''}
-function start(m){DATA=current().q;mode=m;run++;over=false;miss=new Set();left=MATCH;clearInterval(tick);
- team=[0,1].map(p=>({k:pickC[p],name:p===1&&m===1?'Máy':($('n'+p).value.trim()||(p?'Đội Đỏ':'Đội Xanh')),hp:HERO[pickC[p]].hp,shown:HERO[pickC[p]].hp,streak:0,shield:false,right:0,total:0,open:false}));
+ controls(p);
+ el.querySelector('.combo').textContent=tactical?
+  `MP ${t.mp}/100 · Chuỗi ${t.streak}${t.guard?' · Đang thủ':''}`:t.streak%3?`🔥 ${t.streak%3}/3 tới tuyệt chiêu`:''}
+$('combat').onchange=()=>{
+ $('basic').hidden=$('combat').value==='tactics';
+ $('advanced').hidden=!$('basic').hidden
+};
+function start(m){tactical=$('combat').value==='tactics';DATA=current().q;mode=m;run++;over=false;miss=new Set();left=MATCH;clearInterval(tick);
+ team=[0,1].map(p=>({k:pickC[p],name:p===1&&m===1?'Máy':($('n'+p).value.trim()||(p?'Đội Đỏ':'Đội Xanh')),hp:HERO[pickC[p]].hp,shown:HERO[pickC[p]].hp,mp:0,choice:0,guard:false,streak:0,shield:false,right:0,total:0,open:false}));
  deck=[mix(DATA.map((_,i)=>i)),mix(DATA.map((_,i)=>i))];
  window.G&&G.setup(pickC[0],pickC[1]);show('game');[0,1].forEach(p=>{bar(p);ask(p)});
  let last=Date.now();clock();
@@ -173,29 +185,83 @@ function clock(){const s=Math.max(0,Math.ceil(left));$('time').textContent=`${s/
 function ask(p){const t=team[p],box=$('p'+p),other=team[1-p].qi;
  if(!deck[p].length)deck[p]=mix(DATA.map((_,i)=>i));
  let at=deck[p].findIndex(i=>i!==other&&i!==t.qi);if(at<0)at=0;t.qi=deck[p].splice(at,1)[0];
- const d=DATA[t.qi];let order=mix([1,2,3,4]);if(d[6]!==undefined){order=[2,3,4];order.splice(d[6],0,1)}t.good=order.indexOf(1);t.time=SEC;t.open=true;t.botAt=4+Math.random()*6;
+ const d=DATA[t.qi];let order=mix([1,2,3,4]);if(d[6]!==undefined){order=[2,3,4];order.splice(d[6],0,1)}t.good=order.indexOf(1);t.time=SEC;t.open=true;t.choice=0;controls(p);t.botAt=4+Math.random()*6;
  box.querySelector('.qt').textContent=d[0];box.querySelector('.fb').textContent='';box.querySelector('.clock i').style.width='100%';
  const o=box.querySelector('.opts');o.innerHTML='';order.forEach((x,k)=>{const b=document.createElement('button');b.textContent='ABCD'[k]+'. '+d[x];
   if(p===1&&mode===1)b.disabled=true;else b.onpointerdown=b.onclick=()=>answer(p,k);o.append(b)})}
 function damage(src,dst,base,ult){const a=team[src],d=team[dst],A=HERO[a.k],D=HERO[d.k];
  if(d.shield){d.shield=false;return{n:0,block:true}}
- let n=base*A.cong/11;if(ult)n*=A.ult;if(!(ult&&a.k==='Rogue_Hooded'))n*=1-D.thu/100;n=Math.round(n);d.hp=Math.max(0,d.hp-n);return{n}}
+ let n=base*A.cong/11;if(ult)n*=A.ult;if(!(ult&&a.k==='Rogue_Hooded'))n*=1-D.thu/100;if(d.guard){n*=.3;d.guard=false}n=Math.round(n);d.hp=Math.max(0,d.hp-n);return{n}}
 function strike(src,dst,res,ult){const my=run,d=team[dst],after=d.hp;
  const info={...res,ult,kill:after===0,name:ult?HERO[team[src].k].chieu:''};
- const land=()=>{if(my!==run)return;d.shown=after;bar(0);bar(1)};
+ const land=()=>{if(my!==run)return;d.shown=tactical?d.hp:after;bar(0);bar(1)};
  if(window.G&&G.ready())G.attack(src,info,land);else land()}
-function answer(p,k){const t=team[p];if(over||!t.open)return;t.open=false;t.total++;t.elapsed=(t.elapsed||0)+Math.min(SEC,SEC-t.time);
+const costs=[0,20,40,100],skills=['Đánh','Thủ','Hồi máu','Tuyệt chiêu'];
+function allowed(t,k){
+ return t.mp>=costs[k]&&!(k===1&&(t.guard||t.shield))&&!(k===2&&t.hp===HERO[t.k].hp)
+}
+function resolveMove(p,k,ok,expired){
+ const t=team[p],h=HERO[t.k];
+ if(!ok){
+  t.streak=0;
+  if(tactical&&!expired)t.hp=Math.max(0,t.hp-5);
+  return tactical?null:{src:1-p,res:damage(1-p,p,7,false),ult:false}
+ }
+ t.right++;t.streak++;t.best=Math.max(t.best||0,t.streak);
+ const speed=Math.max(0,t.time/SEC);
+ let base=10+8*speed,ult=t.streak%3===0;
+ if(tactical){
+  if(!allowed(t,k))k=0;
+  t.mp=Math.min(100,t.mp-costs[k]+(t.k==='Mage'?5:0)+(speed>=.75?30:speed>=.5?25:20));
+  if(t.streak%5===0)t.hp=Math.min(h.hp,t.hp+Math.round(.1*h.hp));
+  if(k===1){t.guard=true;return null}
+  if(k===2){t.hp=Math.min(h.hp,t.hp+Math.round(.15*h.hp));return null}
+  ult=k===3;
+  base=(t.k==='Mage'?12.4:12)*(speed>=.75?1.2:speed>=.5?1.1:1)*(t.streak%3===0?1.5:1);
+ }
+ const res=damage(p,1-p,base,ult);
+ if(ult&&t.k==='Knight')t.shield=true;
+ return {src:p,res,ult}
+}
+let tactical=false;
+function controls(p){
+ const t=team[p],box=$('p'+p).querySelector('.skills');
+ box.hidden=!tactical;
+ if(!tactical)return;
+ if(!box.childElementCount)skills.forEach((s,k)=>{
+  const b=document.createElement('button');
+  b.textContent=s+(k?' · '+costs[k]:'');
+  b.onclick=()=>{if(t.open&&allowed(t,k)){t.choice=k;controls(p)}};
+  box.append(b)
+ });
+ [...box.children].forEach((b,k)=>{
+  b.disabled=!t.open||!allowed(t,k)||(mode===1&&p===1);
+  b.setAttribute('aria-pressed',t.choice===k)
+ })
+}
+function answer(p,k){
+ const t=team[p];if(over||!t.open)return;
+ t.open=false;t.total++;t.elapsed=(t.elapsed||0)+Math.min(SEC,SEC-t.time);
  const box=$('p'+p),bs=[...box.querySelectorAll('.opts button')],d=DATA[t.qi],ok=k===t.good;
  bs.forEach(b=>b.disabled=true);bs[t.good].classList.add('ok');bs[t.good].append(' ✔');
- let ult=false;
- if(ok){t.right++;t.streak++;t.best=Math.max(t.best||0,t.streak);ult=t.streak%3===0;const res=damage(p,1-p,10+8*Math.max(0,t.time/SEC),ult);if(ult&&t.k==='Knight')t.shield=true;
-  box.querySelector('.fb').textContent=ult?`✨ Tuyệt chiêu ${HERO[t.k].chieu}!`:'✅ Chính xác!';tone(780,.15,'sine',.08);strike(p,1-p,res,ult)}
- else{t.streak=0;miss.add(t.qi);if(k>=0){bs[k].classList.add('no');bs[k].append(' ✘')}
-  box.querySelector('.fb').textContent=(k<0?'⏰ Hết giờ. ':'❌ Sai. ')+(d[5]||'');tone(150,.25);strike(1-p,p,damage(1-p,p,7,false),false)}
+ if(tactical&&mode===1&&p===1)t.choice=t.mp===100?3:t.hp<.35*HERO[t.k].hp&&allowed(t,2)?2:team[0].mp===100&&allowed(t,1)?1:0;
+ const move=resolveMove(p,t.choice,ok,k<0);
+ if(tactical)t.shown=t.hp;
+ if(ok){
+  const label=move?.ult?HERO[t.k].chieu:!move?skills[t.choice]:tactical&&t.streak%3===0?'Chí mạng':'Chính xác';
+  box.querySelector('.fb').textContent='✓ '+label+'!';
+  tone(780,.15,'sine',.08);
+ }else{
+  miss.add(t.qi);
+  if(k>=0){bs[k].classList.add('no');bs[k].append(' ✘')}
+  box.querySelector('.fb').textContent=(k<0?'Hết giờ. ':tactical?'Sai · −5 HP. ':'Sai. ')+(d[5]||'');tone(150,.25)
+ }
+ if(move)strike(move.src,1-move.src,move.res,move.ult);
  bar(0);bar(1);
  if(team.some(x=>x.hp===0))return end();
- const my=run;setTimeout(()=>{if(my===run&&!over)ask(p)},ok?1100:3000)}
-function end(){if(over)return;over=true;clearInterval(tick);team.forEach(t=>t.open=false);document.querySelectorAll('.opts button').forEach(b=>b.disabled=true);
+ const my=run;setTimeout(()=>{if(my===run&&!over)ask(p)},ok?1100:3000)
+}
+function end(){if(over)return;over=true;clearInterval(tick);team.forEach(t=>t.open=false);document.querySelectorAll('.opts button,.skills button').forEach(b=>b.disabled=true);
  const my=run,wait=()=>{if(my!==run)return;if(window.G&&G.busy())return setTimeout(wait,300);
   setTimeout(()=>{if(my!==run)return;const r=team.map(t=>t.hp/HERO[t.k].hp),w=r[0]===r[1]?-1:r[0]>r[1]?0:1;
    show('end');$('win').textContent=w<0?'🤝 Hoà!':`🏆 ${team[w].name} thắng!`;
@@ -485,6 +551,12 @@ body:not(.play) #stage,body:has(#home:not(.hide)) #bHome{visibility:hidden}
 #ed pre{color:#121830}
 @media(max-width:760px){.teams{gap:32px}.teams:after{top:50%}header{padding:4px}header h1{font-size:15px}header button{font-size:12px;padding:6px}.go{font-size:16px}.bar{font-size:13px;padding:4px}#time{font-size:18px;padding:4px}.panel{padding:5px}.combo{font-size:12px}.bars{gap:4px}}
 </style>
-</body>
+<style>
+.skills:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.skills button{font-size:clamp(12px,1.05vw,18px);padding:6px 2px}
+.skills button:disabled{color:#b2b7cb;background:#10152a}
+.skills button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:750}
+@media(max-width:760px){.skills:not([hidden]){grid-template-columns:1fr 1fr}}
+</style></body>
 </html>
 
