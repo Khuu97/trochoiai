@@ -176,6 +176,15 @@ footer{max-width:1120px;margin:auto;padding:0 18px 40px;color:var(--mut);font-si
 .building .btn{background:#f9b739;color:#21162e}
 .building #hud .cur{border-color:#ffcb47}
 .building #hint span{background:#0c1631e8;color:#ffda80}
+</style><style>
+.vault #setupTitle{background-image:linear-gradient(90deg,#221638,transparent),url(art/g-treasure.svg)}
+.vault .btn{background:#ffc960;color:#24162f}
+.vault #stage3d{height:clamp(265px,42vh,540px)}
+.vaultPick{border:1px solid #8068af;background:#231c40;text-align:center;border-radius:16px;padding:12px;width:100%;font-size:clamp(18px,1.6vw,26px);color:#ffdf91;overflow-wrap:anywhere}
+.vaultKeys{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.vaultKeys button{font:inherit;font-weight:bold;color:white;border-radius:10px;border:1px solid #9271c9;background:#493675;min-width:48px;padding:10px 16px;cursor:pointer}
+.vaultKeys button:is(:focus,:hover){background:#ffcf70;color:#241934}
+@media(max-width:640px){.vaultKeys{display:grid;grid-template-columns:repeat(3,1fr)}.vault #hud .hp{font-size:12px}}
 </style></head>
 <body>
 <header><div class="bar">
@@ -560,7 +569,7 @@ function person(color){
 function label(text,color='#14213d'){
   const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
   x.fillStyle='rgba(255,255,255,.95)';x.beginPath();x.roundRect?x.roundRect(8,8,240,112,24):x.rect(8,8,240,112);x.fill();
-  x.fillStyle=color;x.font='bold 56px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,66);
+  x.fillStyle=color;x.font=G?.key==='treasure'?'bold 80px sans-serif':'bold 56px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,66,226);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));sp.scale.set(2.4,1.2,1);return sp;
 }
 function lookCam(px,py,pz,lx,ly,lz,fov=50){
@@ -723,6 +732,17 @@ function towerResult(t,ok,event){
  return {loss,guard,special,shield:guard?false:!!(t.shield||earn)}
 }
 const towerStyles=['Cao ốc hiện đại','Lâu đài','Tháp cổ'];
+function awardChest(teams,t,v){
+ if(v==='steal'){
+   const rivals=teams.filter(r=>r!==t&&r.prog>0);
+   if(!rivals.length){t.prog++;return 'Không có điểm để cướp, nhận bù'}
+   const best=Math.max(...rivals.map(r=>r.prog)),other=shuffle(rivals.filter(r=>r.prog===best))[0];
+   const amount=Math.min(2,other.prog);other.prog-=amount;t.prog+=amount;
+   return 'Cướp từ '+other.name
+ }
+ t.prog=Math.max(0,t.prog+v);
+ return v===0?'Rương trống':v<0?'Bẫy':'Kho báu'
+}
 const DEFS={
 race:{name:'Đua xe 3D',ic:'🏎️',desc:'Trả lời đúng để xe lao về phía vạch đích. Sai thì xe bị trượt bánh.',unit:'bước',
  build(s){
@@ -1313,44 +1333,129 @@ tower:{name:'Xây tháp cao',ic:'🏗️',desc:'Đúng xây một tầng, sai th
  },
  check:()=>G.asked%G.teams.length===0&&(G.teams.some(t=>t.prog>=G.goal)||!G.pool.length)},
 
-treasure:{name:'Rương kho báu',ic:'🎁',desc:'Trả lời đúng để được chọn một rương: điểm thưởng, rương trống, bom hoặc cướp điểm.',unit:'điểm',maxScore:true,
+treasure:{name:'Rương kho báu',ic:'🎁',desc:'Trả lời đúng để mở một trong chín rương.',unit:'điểm',maxScore:true,
  build(s){
-  s.add(M(Bx(60,.2,40),'#c9a66b',0,-.1,0));
-  G.chests=[];
-  for(let i=0;i<9;i++){
-    const x=((i%3)-1)*3.2,z=(((i/3)|0)-1)*2.8,g=new THREE.Group();
-    g.add(M(Bx(2.1,1,1.6),'#8b5a2b',0,.5,0));g.add(M(Bx(2.15,.15,1.65),'#facc15',0,.9,0));
-    const lid=new THREE.Group();lid.position.set(0,1,-.8);lid.add(M(Bx(2.1,.4,1.6),'#a16a36',0,.2,.8));lid.add(M(Bx(.3,.3,.1),'#facc15',0,.1,1.62));g.add(lid);
-    g.position.set(x,0,z);g.userData={i,lid};g.traverse(o=>{o.userData.chest=g});
-    const num=label(String(i+1));num.scale.set(1,.5,1);num.position.set(0,1.9,0);g.add(num);g.userData.num=num;
-    s.add(g);G.chests.push(g);
+  const g=G,n=g.teams.length;
+  g.rounds=Math.min(g.goal,Math.floor(g.pool.length/n));g.pool.length=g.rounds*n;
+  const [sky,base,stone,wood,trim,glow]=[
+    ['#100e2e','#2e244c','#594581','#983c4b','#ffca56','#b489ff'],
+    ['#09273d','#0c415a','#19788a','#125376','#ffcb6b','#45f4df'],
+    ['#3a1926','#6d3243','#b55a41','#752c24','#ffd377','#ff9756']
+  ][ $('#vaultTheme').selectedIndex ];
+  g.glow=glow;
+  s.background=new THREE.Color(sky);
+  const box=(o,c,x,y,z,w,h,d)=>o.add(M(Bx(w,h,d),c,x,y,z));
+  box(s,base,0,-.55,0,48,.8,24);
+  for(let i=-5;i<=5;i++)for(let j=-2;j<=2;j++)
+   box(s,(i+j)%2?stone:base,i*4.6,-.17,j*3.2,4.52,.14,3.12);
+  for(const sign of [-1,1]){
+    for(let j=-2;j<=2;j++){
+      const x=sign*(8.2+Math.abs(j)*.85),z=j*3.3;
+      s.add(M(Cy(.84,1.25,8),base,x,.52,z),M(Cy(.94,.18,8),trim,x,1.2,z));
+      const gem=M(new THREE.OctahedronGeometry(.72),glow,x,2.37,z);
+      gem.scale.y=1.6;gem.material.emissive.set(glow).multiplyScalar(.48);s.add(gem)
+    }
+    for(let j=0;j<35;j++){
+      const x=sign*(10+Math.sin(j*2.51)*1.3),z=Math.cos(j*4)*5;
+      s.add(M(Cy(.33,.12,12),trim,x,.1+j%4*.11,z))
+    }
   }
-  G.rewards=[];G.labels=[];
-  return lookCam(0,9.5,9.5,0,.5,.2);
+  g.chests=[];
+  for(let i=0;i<9;i++){
+    const x=(i%3-1)*4.6,z=(Math.floor(i/3)-1)*3.2,c=new THREE.Group(),lid=new THREE.Group();
+    box(c,base,0,.01,0,3.7,.2,2.7);
+    box(c,trim,0,.13,0,2.65,.15,1.74);
+    box(c,wood,0,.63,0,2.6,.94,1.7);
+    box(c,trim,0,1.06,0,2.71,.13,1.78);
+    box(c,'#2e1827',0,1.14,0,2.37,.05,1.49);
+    lid.position.set(0,1.16,-.87);
+    box(lid,wood,0,.19,.87,2.63,.42,1.74);
+    box(lid,wood,0,.44,.87,2.63,.18,1.27);
+    for(const d of [-1,1]){
+      box(c,trim,d*.95,.6,0,.16,.95,1.77);
+      box(lid,trim,d*.95,.23,.87,.17,.48,1.79);
+      box(lid,trim,d*.95,.49,.87,.17,.14,1.34)
+    }
+    box(lid,trim,0,0,1.8,.51,.53,.14);
+    box(lid,base,0,0,1.89,.12,.24,.03);
+    c.add(lid);
+    const num=label(String(i+1));num.scale.set(2.02,1.04,1);num.position.set(0,1.21,1.14);
+    c.add(num);c.userData={lid,num,chest:c,i};c.position.set(x,0,z);
+    s.add(c);g.chests.push(c)
+  }
+  const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,120);
+  cam.position.set(0,20,16);cam.lookAt(0,.82,0);
+  cam.fit=a=>{
+    const half=Math.max(4.35,7.2/a);
+    cam.left=-half*a;cam.right=half*a;cam.top=half;cam.bottom=-half
+  };
+  return cam
  },
- max:()=>G.goal*G.teams.length,
+ max:()=>G.rounds*G.teams.length,
+ status:()=> 'Vòng '+Math.max(1,Math.ceil(G.asked/G.teams.length))+'/'+G.rounds+' · 9 rương',
  async react(ok,t){
-  const s=R.scene;
-  if(!ok){setHint('Rất tiếc, chưa được chọn rương.');await sleep(900);return}
-  G.rewards=shuffle([1,1,2,2,3,5,0,-2,'steal']);
-  setHint(t.bot?t.name+' đang chọn rương...':'Bấm vào một rương để mở!');
-  const idx=await new Promise(res=>{G.pick=res;if(t.bot)setTimeout(()=>res(Math.random()*9|0),1000)});
-  G.pick=null;if(!G)return;
-  const lab=(v)=>v==='steal'?'Cướp 2đ':v>0?'+'+v:v<0?String(v):'Trống';
-  const col=(v)=>v==='steal'?'#7c3aed':v>0?'#2f9e44':v<0?'#e03131':'#5b667a';
-  const open=async(i,mark)=>{const c=G.chests[i],v=G.rewards[i];c.userData.num.visible=false;
-    const l=label(lab(v),col(v));l.position.set(c.position.x,2.6,c.position.z);s.add(l);G.labels.push(l);
-    await anim(mark?500:300,k=>{c.userData.lid.rotation.x=-k*1.9});return v};
-  const v=await open(idx,true);
-  if(v==='steal'){const o=G.teams.filter(x=>x!==t&&x.prog>0).sort((a,b)=>b.prog-a.prog)[0];if(o){const d=Math.min(2,o.prog);o.prog-=d;t.prog+=d}else t.prog+=1}
-  else t.prog=Math.max(0,t.prog+v);
-  setHint(t.name+': '+lab(v));updateHud();await sleep(700);
-  await Promise.all(G.chests.map((c,i)=>i===idx?0:open(i,false)));await sleep(1100);
-  G.labels.forEach(l=>s.remove(l));G.labels=[];
-  G.chests.forEach(c=>{c.userData.lid.rotation.x=0;c.userData.num.visible=true});setHint('');
+  const g=G,s=R.scene,ov=$('#overlay');
+  const panel=el('div','vaultPick');ov.replaceChildren(panel);
+  if(!ok){
+    panel.textContent='Chưa mở được rương · Giữ nguyên điểm';await sleep(1050);panel.remove();return
+  }
+  const rewards=shuffle([1,1,2,2,3,5,0,-2,'steal']);
+  const index=await new Promise(resolve=>{
+    const title=el('b'),row=el('div','vaultKeys');panel.append(title,row);
+    let seconds=10,done=false;
+    const show=()=>title.textContent=t.name+(t.bot?' đang chọn rương…':' · Chọn rương 1–9 · Tự mở sau '+seconds+' giây');
+    show();
+    function pick(i){
+      if(done)return;done=true;clearInterval(timer);document.removeEventListener('keydown',key);
+      g.pick=null;g.cancel=null;resolve(i)
+    }
+    function key(e){
+      if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[1-9]$/.test(e.key))pick(+e.key-1)
+    }
+    const timer=setInterval(()=>{
+      if(t.bot||--seconds===0)pick(Math.floor(Math.random()*9));else show()
+    },1000);
+    g.cancel=()=>pick(-1);
+    if(!t.bot){
+      g.pick=pick;document.addEventListener('keydown',key);
+      for(let i=0;i<9;i++){
+        const b=el('button',null,String(i+1));b.onclick=()=>pick(i);row.append(b)
+      }
+      row.firstChild.focus({preventScroll:true})
+    }
+  });
+  if(g!==G||index<0)return;
+  const v=rewards[index],before=t.prog,chosen=g.chests[index];
+  panel.textContent='Rương '+(index+1)+' · Đang mở…';
+  const names=v=>v==='steal'?'Cướp':v===0?'Trống':v>0?'+'+v:'−2';
+  const labels=[];
+  async function open(c,i){
+    const {num,lid}=c.userData;num.visible=false;
+    await anim(i===index?520:300,k=>{lid.rotation.x=-1.63*ease(k)});
+    const tag=label(names(rewards[i]),i===index?'#085749':'#433260');
+    tag.material.depthTest=false;tag.renderOrder=5;
+    tag.position.copy(c.position);tag.position.y=1.48;tag.position.z+=.46;
+    tag.scale.set(i===index?2.35:1.82,i===index?1.17:.91,1);
+    s.add(tag);labels.push(tag)
+  }
+  await open(chosen,index);
+  const detail=awardChest(g.teams,t,v);
+  const change=t.prog-before;
+  panel.textContent=t.name+' · Rương '+(index+1)+' · '+detail+' · '+(change>0?'+':'')+change+' điểm';
+  updateHud();
+  const ring=M(new THREE.TorusGeometry(1.58,.065,6,36),g.glow,chosen.position.x,.29,chosen.position.z);
+  ring.material.emissive.set(g.glow);ring.rotation.x=Math.PI/2;s.add(ring);
+  await sleep(620);
+  await Promise.all(g.chests.map((c,i)=>i===index?null:open(c,i)));
+  await sleep(1550);
+  for(const m of [...labels,ring]){
+    s.remove(m);m.material.map?.dispose();m.material.dispose();if(m===ring)m.geometry.dispose()
+  }
+  g.chests.forEach(c=>{c.userData.lid.rotation.x=0;c.userData.num.visible=true});panel.remove()
  },
  check:()=>false}
 };
+
 function shade(c){const x=new THREE.Color(c);x.offsetHSL(0,0,-.12);return '#'+x.getHexString()}
 
 /* ---------- game flow ---------- */
@@ -1556,6 +1661,17 @@ let setupKey=null;
 function openSetup(k){
   setupKey=k;$('#setup').hidden=false;$('#setupTitle').textContent='Thiết lập: '+DEFS[k].name;
   if(k==='race')raceSetup();
+  if(k==='treasure'){
+    document.body.classList.add('racing','raid','trek','vault');
+    $('#setupTitle').textContent='Rương kho báu';
+    $('label[for=goal]').textContent='Số vòng tối đa';
+    const list=el('select');list.id='vaultTheme';
+    ['Hang pha lê','Đền đại dương','Hầm dung nham'].forEach(name=>list.add(new Option(name)));
+    const label=el('label',null,'Kho báu');label.htmlFor=list.id;
+    $('#teamNames').before(label,list);
+    $('#stageWrap').append($('#overlay'));$('#stage3d').before($('#hud'));
+    $('#goal').oninput=vaultNote
+  }
   if(k==='tower'){
     document.body.classList.add('racing','raid','trek','building');
     $('#setupTitle').textContent='Xây tháp cao';
@@ -1614,6 +1730,10 @@ function raidInfo(){
  const hp=Math.min(bank.length,n*(+$('#goal').value||6));
  $('#setupNote').textContent=SET_NAME+' · '+bank.length+' câu. Cần '+hp+' câu đúng để thắng. Cả lớp có '+Math.ceil(hp*.6)+' mạng chung. Thông thường, sai hoặc hết giờ mất 1 mạng. Các đội lần lượt trả lời, có thể bù điểm cho nhau.';
 }
+function vaultNote(){
+ const n=$('#mode').value==='bot'?2:+$('#nTeams').value,rounds=Math.min(+$('#goal').value||6,Math.floor(bank.length/n));
+ $('#setupNote').textContent=SET_NAME+' · '+rounds+' lượt mỗi đội, dùng '+rounds*n+'/'+bank.length+' câu. Đúng được mở 1 rương, sai giữ điểm. Mỗi lượt trộn lại 9 rương gồm 6 phần thưởng (+1, +1, +2, +2, +3, +5), 1 rương trống, 1 bẫy (−2, không âm) và 1 rương cướp tối đa 2 điểm từ đối thủ cao điểm nhất. Nếu không thể cướp, nhận 1 điểm. Bằng điểm xét số câu đúng.'
+}
 function towerNote(){
  const n=$('#mode').value==='bot'?2:+$('#nTeams').value,rounds=Math.floor(bank.length/n);
  $('#setupNote').textContent=SET_NAME+' · Tối đa '+rounds+' lượt mỗi đội. Đúng xây 1 tầng. Sai hoặc hết giờ tháo 1 tầng, giữ nguyên móng. Tầng vàng 2, 5, 8… tặng khiên. Chỉ giữ 1 khiên, tự chặn một lần mất tầng.'+($('#events').checked?' Vòng 3, 9… có bão, đúng nhận khiên. Vòng 6, 12… có động đất, sai hoặc hết giờ mất tới 2 tầng.':'')+' Khi có đội đạt mốc, chơi hết vòng. Tháp cao nhất thắng, bằng nhau đồng hạng.'+(rounds<+$('#goal').value?' Đề ngắn, sẽ tính theo chiều cao khi hết lượt.':'')+(bank.length%n?' Bỏ qua '+bank.length%n+' câu dư.':'')
@@ -1632,6 +1752,7 @@ function buildNames(){
   if(bot){const w=el('div');w.append(el('label',null,setupKey==='boss'?'Đồng đội':'Đối thủ'));const i=el('input');i.value='BOT';i.disabled=true;w.append(i);box.append(w)}
   $('#setupNote').textContent='Bộ đề: '+SET_NAME+' ('+bank.length+' câu). Đổi bộ đề ở tab Kho đề.';
   if(setupKey==='climb')climbNote();
+  if(setupKey==='treasure')vaultNote();
   if(setupKey==='tower'){
     [...box.children].forEach((w,i)=>{
       const select=el('select');select.id='style'+i;
@@ -1663,7 +1784,7 @@ $('#btnStart').onclick=()=>{
   const bot=$('#mode').value==='bot';const names=$$('#teamNames input').filter(i=>!i.disabled).map(i=>i.value.trim()||'Đội');
   const teams=names.map((nm,i)=>({name:nm,color:COLORS[i],prog:0,right:0,bot:false}));
   if(bot)teams.push({name:'BOT',color:COLORS[1],prog:0,right:0,bot:true});
-  if(['boss','penalty','climb','tower'].includes(setupKey)&&(!$('#goal').reportValidity()||!$('#secs').reportValidity()))return;
+  if(['boss','penalty','climb','tower','treasure'].includes(setupKey)&&(!$('#goal').reportValidity()||!$('#secs').reportValidity()))return;
   if(setupKey==='race'){
    for(const id of ['#goal','#secs'])if(!$(id).reportValidity())return;
    if($('#mode').value!=='team'&&+$('#goal').value>bank.length){
@@ -1693,7 +1814,7 @@ function startGame(key,teams,goal,secs){
 function stopGame(){
   if(G){G.over=true;G.cancel?.()}
   $('#racePanel').hidden=true;
-  if((G?.race||G?.key==='boss'||G?.key==='penalty'||G?.key==='climb'||G?.key==='tower')&&R?.scene)R.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+  if((G?.race||G?.key==='boss'||G?.key==='penalty'||G?.key==='climb'||G?.key==='tower'||G?.key==='treasure')&&R?.scene)R.scene.traverse(o=>{if(G.key==='treasure')o.material?.map?.dispose();o.geometry?.dispose();o.material?.dispose()});
   G=null;
   if(R){R.tw.splice(0).forEach(t=>{try{t.f(1)}catch(e){}t.r()});R.scene=null}
   const o=$('#overlay');if(o)o.textContent='';
@@ -1708,7 +1829,7 @@ function updateHud(){
     $('#status').textContent=(G.asked&&!G.over&&raidTurn(G).hint?raidTurn(G).hint+' · ':'')+'Còn '+G.pool.length+' câu chưa mở';
     return
   }
-  const max=G.def.maxScore?G.goal*3:G.goal;
+  const max=G.key==='treasure'?Math.max(1,...G.teams.map(t=>t.prog)):G.def.maxScore?G.goal*3:G.goal;
   G.teams.forEach((t,i)=>{
     const d=el('div','hp'+(i===G.cur&&!G.over&&(!G.race||G.race==='team')?' cur':''));
     const top=el('div','t');const nm=el('span');const dot=el('span','dot');dot.style.background=t.color;nm.append(dot,document.createTextNode(t.name));
@@ -1727,7 +1848,7 @@ async function play(g){
     if(g.key==='penalty'){
       g.kicker.tint(t.color);
       updateHud()
-    }else if(g.key==='boss'||g.key==='climb'||g.key==='tower')updateHud();
+    }else if(g.key==='boss'||g.key==='climb'||g.key==='tower'||g.key==='treasure')updateHud();
     if(g.key==='tower'){await g.prepare(t);if(G!==g)return}
     const ok=await ask(g,q,t);if(G!==g)return;
     if(ok)t.right++;
@@ -1792,7 +1913,7 @@ function finish(reason){
   if(reason)box.append(el('div','note',reason));
   const rk=el('div','rank');
   rank.forEach((t,i)=>{
-    const pos=g.race||g.key==='penalty'||g.key==='climb'||g.key==='tower'?rank.findIndex(other=>other.prog===t.prog):i;
+    const pos=g.key==='treasure'?rank.findIndex(o=>o.prog===t.prog&&o.right===t.right):g.race||g.key==='penalty'||g.key==='climb'||g.key==='tower'?rank.findIndex(other=>other.prog===t.prog):i;
     const r=el('div');
     if(g.race&&pos===0)r.style.background='#fff4d6';
     r.append(el('span',null,(pos+1)+'. '+t.name),el('span',null,t.prog+' '+(g.race?'chặng':g.def.unit)+' · đúng '+t.right+' câu'));
@@ -1804,7 +1925,7 @@ function finish(reason){
   const row=el('div','row');row.style.justifyContent='center';
   const again=el('button','btn','Chơi lại');again.onclick=()=>startGame(g.key,g.teams.map(t=>({name:t.name,color:t.color,prog:0,right:0,bot:t.bot})),g.goal,g.secs);
   const back=el('button','btn sec','Về danh sách game');back.onclick=()=>$('#btnBack').click();
-  if(g.race||g.key==='boss'||g.key==='penalty'||g.key==='climb'||g.key==='tower'){
+  if(g.race||g.key==='boss'||g.key==='penalty'||g.key==='climb'||g.key==='tower'||g.key==='treasure'){
    const settings=el('button','btn','Đổi chế độ');
    settings.onclick=()=>{stopGame();$('#stageWrap').hidden=true;$('#gamePick').hidden=false;window.scrollTo(0,0)};
    row.append(settings);
