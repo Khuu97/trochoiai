@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Đấu trường Sử – bản thử 1 đấu 1</title>
+<title>Đấu trí 1 VS 1</title>
 <meta name="claude:search" content="Trò chơi đối kháng 1 đấu 1 ôn tập theo môn, tải bộ đề riêng từ Word hoặc Excel, mỗi đội một câu hỏi riêng và chạm độc lập để ra đòn. Nhân vật chibi 3D hiệp sĩ, chiến binh, cung thủ, pháp sư có chỉ số và tuyệt chiêu, đánh nhau trong rừng phế tích.">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
@@ -24,7 +24,7 @@ header button{font-size:.85rem;padding:.3em .6em}
 #stage{position:fixed;inset:0;z-index:-1;background:#7fcfc4}
 #stage canvas{display:block}
 </style>
-<header><h1>⚔️ Đấu trí 1-1</h1><div><button id="bHome">Chọn nhân vật</button> <button id="bSound">🔊</button> <button id="bFull">⛶ Toàn màn</button></div></header>
+<header><h1>ĐẤU TRÍ 1 VS 1</h1><div><button id="bHome">Chọn nhân vật</button> <button id="bSound">🔊</button> <button id="bFull">⛶ Toàn màn</button></div></header>
 <div id="stage"></div>
 
 <style>
@@ -57,14 +57,14 @@ ul{text-align:left;margin:8px auto;max-width:42em;padding-left:1.2em}
 #ed pre{background:#fff;border-radius:8px;padding:8px;white-space:pre-wrap;font-size:.9rem}
 #edmsg{font-weight:700;white-space:pre-wrap}
 </style>
-<div class="setbar"><label>📚 Bộ đề <select id="set"></select></label><a href="#" id="toKho" style="color:var(--do);font-weight:800">📚 Đổi hoặc tải đề ở tab Kho đề</a><span class="hide"><button id="bNew"></button><button id="bEdit"></button><button id="bDel"></button></span></div>
+<div class="setbar"><label>Bộ đề <select id="set"></select></label><a href="#" id="toKho" style="color:var(--do);font-weight:800">Mở Kho đề ↗</a><span class="hide"><button id="bNew"></button><button id="bEdit"></button><button id="bDel"></button></span></div>
 <div class="teams">
 <div class="team"><input id="n0" value="Đội Xanh" maxlength="16" aria-label="Tên đội bên trái"><div class="cards" id="k0"></div><div class="info" id="i0"></div></div>
 <div class="team red"><input id="n1" value="Đội Đỏ" maxlength="16" aria-label="Tên đội bên phải"><div class="cards" id="k1"></div><div class="info" id="i1"></div></div>
 </div>
-<button class="go" data-mode="2">⚔️ 2 đội đấu nhau</button><button class="go" data-mode="1">🤖 Đấu với máy</button>
+<button class="go" data-mode="2">Hai đội đối đầu</button><button class="go" data-mode="1">Đấu với máy</button>
 <p id="load">Đang tải nhân vật 3D…</p>
-<details open><summary>Luật chơi</summary><ul>
+<details><summary>Luật chơi</summary><ul>
 <li>Mỗi đội có <b>câu hỏi riêng</b>, bốc ngẫu nhiên. Hai đội trả lời cùng lúc, không chờ nhau.</li>
 <li><b>Đúng:</b> ra đòn, trả lời càng nhanh đòn càng mạnh. Sau đó có câu mới.</li>
 <li><b>Sai hoặc quá 20 giây:</b> bị đối thủ phản đòn, xem đáp án 3 giây rồi sang câu mới.</li>
@@ -128,7 +128,7 @@ Excel: cột Câu hỏi | A | B | C | D | Đáp án (A–D) | Giải thích</pre
 <div><button class="go" id="edsave">Lưu bộ đề</button> <button id="edcopy">Sao chép nội dung</button> <button id="edclose">Đóng</button></div>
 </div></div>
 
-<main id="end" class="hide"><h2 id="win"></h2><p id="score"></p><div id="review"></div><button class="go" id="bAgain">Chơi lại</button></main>
+<main id="end" class="hide"><h2 id="win"></h2><div id="score"></div><div id="review"></div><button class="go" id="bAgain">Chơi lại</button></main>
 
 <script src="cauhoi-mau.js"></script>
 <script>
@@ -184,11 +184,11 @@ function strike(src,dst,res,ult){const my=run,d=team[dst],after=d.hp;
  const info={...res,ult,kill:after===0,name:ult?HERO[team[src].k].chieu:''};
  const land=()=>{if(my!==run)return;d.shown=after;bar(0);bar(1)};
  if(window.G&&G.ready())G.attack(src,info,land);else land()}
-function answer(p,k){const t=team[p];if(over||!t.open)return;t.open=false;t.total++;
+function answer(p,k){const t=team[p];if(over||!t.open)return;t.open=false;t.total++;t.elapsed=(t.elapsed||0)+Math.min(SEC,SEC-t.time);
  const box=$('p'+p),bs=[...box.querySelectorAll('.opts button')],d=DATA[t.qi],ok=k===t.good;
  bs.forEach(b=>b.disabled=true);bs[t.good].classList.add('ok');bs[t.good].append(' ✔');
  let ult=false;
- if(ok){t.right++;t.streak++;ult=t.streak%3===0;const res=damage(p,1-p,10+8*Math.max(0,t.time/SEC),ult);if(ult&&t.k==='Knight')t.shield=true;
+ if(ok){t.right++;t.streak++;t.best=Math.max(t.best||0,t.streak);ult=t.streak%3===0;const res=damage(p,1-p,10+8*Math.max(0,t.time/SEC),ult);if(ult&&t.k==='Knight')t.shield=true;
   box.querySelector('.fb').textContent=ult?`✨ Tuyệt chiêu ${HERO[t.k].chieu}!`:'✅ Chính xác!';tone(780,.15,'sine',.08);strike(p,1-p,res,ult)}
  else{t.streak=0;miss.add(t.qi);if(k>=0){bs[k].classList.add('no');bs[k].append(' ✘')}
   box.querySelector('.fb').textContent=(k<0?'⏰ Hết giờ. ':'❌ Sai. ')+(d[5]||'');tone(150,.25);strike(1-p,p,damage(1-p,p,7,false),false)}
@@ -199,8 +199,15 @@ function end(){if(over)return;over=true;clearInterval(tick);team.forEach(t=>t.op
  const my=run,wait=()=>{if(my!==run)return;if(window.G&&G.busy())return setTimeout(wait,300);
   setTimeout(()=>{if(my!==run)return;const r=team.map(t=>t.hp/HERO[t.k].hp),w=r[0]===r[1]?-1:r[0]>r[1]?0:1;
    show('end');$('win').textContent=w<0?'🤝 Hoà!':`🏆 ${team[w].name} thắng!`;
-   $('score').textContent=team.map(t=>`${t.name}: đúng ${t.right}/${t.total}, còn ${t.hp} máu`).join(' · ');
-   $('review').innerHTML=miss.size?'<p><b>Các câu cần ôn lại</b></p><ul></ul>':'';miss.forEach(i=>{const li=document.createElement('li');li.textContent=`${DATA[i][0]} → ${DATA[i][1]}`;$('review').querySelector('ul').append(li)})},2000)};wait()}
+   $('score').replaceChildren(...team.map(t=>{
+    const card=document.createElement('div');
+    card.textContent=[t.name+' · '+HERO[t.k].ten,
+     'Đúng '+t.right+'/'+t.total+(t.total?' ('+Math.round(t.right*100/t.total)+'%)':''),
+     'Chuỗi tốt nhất '+(t.best||0)+' · Còn '+t.hp+' HP',
+     t.total?'Trung bình '+(t.elapsed/t.total).toFixed(1)+' giây':'Chưa trả lời'].join('\n');
+    return card
+   }));
+   $('review').innerHTML=miss.size?'<p><b>Các câu cần ôn lại</b></p><ul></ul>':'';miss.forEach(i=>{const li=document.createElement('li');li.textContent=`${DATA[i][0]} → ${DATA[i][1]}`+(DATA[i][5]?"\n"+DATA[i][5]:"");$('review').querySelector('ul').append(li)})},2000)};wait()}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(+b.dataset.mode));
 const quit=()=>{run++;over=true;clearInterval(tick);window.G&&G.setup(pickC[0],pickC[1])};
 $('bAgain').onclick=()=>start(mode);$('bHome').onclick=()=>{quit();show('home')};
@@ -383,7 +390,7 @@ function clear(){tweens=[];queue=[];busy=false;slow=0;shake=0;zoomT=0;parts.forE
  for(const o of [...S.children])if(o.isMesh&&o.material.blending===THREE.AdditiveBlending)S.remove(o)}
 async function setup(x,y){const g=++gen;clear();actors.forEach(a=>S.remove(a.o));actors=[];
  const list=await Promise.all([make(0,x),make(1,y)]);if(g!==gen)return;actors=list;list.forEach(a=>S.add(a.o))}
-let mode='home';
+let mode=document.body.classList.contains('play')?'game':'home';
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h);comp.setSize(w,h);cam.aspect=w/h;
  const dist=Math.max(13,11.5/cam.aspect);cam.userData={dist};
  const q=mode==='game'?document.getElementById('panels').offsetHeight:0;
@@ -398,7 +405,7 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
   document.querySelectorAll(`.card[data-k="${n}"] img`).forEach(e=>e.src=url);sc.remove(a.o)}
  r.dispose();r.forceContextLoss()}
 const clock=new THREE.Clock();
-R.setAnimationLoop(()=>{let dt=Math.min(clock.getDelta(),.05);const real=dt;if(slow>0){slow-=real;dt*=.25}
+R.setAnimationLoop(()=>{if(mode==='home'&&!busy){clock.getDelta();return}let dt=Math.min(clock.getDelta(),.05);const real=dt;if(slow>0){slow-=real;dt*=.25}
  actors.forEach(a=>{a.mix.update(dt);if(a.after>0&&(a.after-=dt)<=0)play(a,'Idle')});
  for(const t of [...tweens]){if(t.g!==gen||!tweens.includes(t))continue;t.t+=dt;const k=Math.min(1,t.t/t.dur);t.fn(k);if(k===1){tweens.splice(tweens.indexOf(t),1);t.done&&t.done()}}
  parts=parts.filter(p=>{p.t+=dt;const k=Math.min(1,p.t/p.life);p.upd(p.m,k,dt);if(k<1)return true;S.remove(p.m);p.m.geometry.dispose();p.m.material.dispose();return false});
@@ -406,8 +413,62 @@ R.setAnimationLoop(()=>{let dt=Math.min(clock.getDelta(),.05);const real=dt;if(s
  const d=cam.userData.dist*(1-.12*zoom);cam.position.set(Math.sin(shake*90)*shake*.55,d*.26+Math.cos(shake*70)*shake*.35,d);cam.lookAt(0,1,0);comp.render()});
 window.G={setup,attack,view,ready:()=>actors.length===2,busy:()=>busy||queue.length>0};
 await Promise.all(Object.keys(KIT).map(file));await portraits();
-load.textContent='';await setup(pickC[0],pickC[1]);
+load.textContent='';if(!actors.length)await setup(pickC[0],pickC[1]);
 }catch(e){console.error(e);load.textContent='Không tải được phần 3D (cần mạng và trình duyệt hỗ trợ). Vẫn chơi được phần câu hỏi.'}
 </script>
+<style>
+:root{--lam:#42caff;--do:#ff6689;--vang:#ffd070;--muc:#f6f7ff;--giay:#121831;--kem:#070a19;color-scheme:dark}
+header{background:#080c1bee;border-bottom:1px solid #463974}
+header h1{font-style:italic;font-weight:950;letter-spacing:-.04em}
+button,.team input,.setbar select{background:#131b35;color:white;border:1px solid #49567e}
+button:enabled:hover{border-color:#bc9aff;background-color:#382775}
+body:not(.play){background:linear-gradient(#04071bbe,#070a19ed),url(art/duel.svg) center top/cover fixed}
+body:not(.play) #stage,body:has(#home:not(.hide)) #bHome{visibility:hidden}
+#home,#end{background:none;border:0;max-width:1280px;margin:0 auto;padding:12px 3%}
+#end{max-width:880px;padding-top:6vh}
+#win{font-size:clamp(26px,4vw,60px);color:var(--vang);font-style:italic}
+#score{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
+#score div,#review li{background:#111934ef;padding:16px;border-radius:14px;white-space:pre-line;line-height:1.7;overflow-wrap:anywhere}
+#score div{border-top:3px solid var(--lam);font-size:clamp(15px,1.6vw,23px)}
+#score div+div{border-color:var(--do)}
+#review li{margin:8px 0}
+.setbar label{max-width:100%}
+#set{max-width:min(66vw,480px)}
+#toKho{color:#cebcff!important}
+.teams{position:relative;gap:4%}
+.teams:after{content:"VS";position:absolute;left:50%;top:41%;transform:translate(-50%,-50%) skew(-9deg);font-size:clamp(22px,3vw,48px);font-weight:1000;text-shadow:0 0 12px #813fff,0 3px #4b26b5}
+.team,.bar,.panel{--accent:var(--lam);border:1px solid color-mix(in srgb,var(--accent) 60%,#141630);background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 14%,#10142a),#090d20 65%);min-width:0}
+.red,.r{--accent:var(--do)}
+.team{padding:12px 3%;text-align:center}
+.team input{font-size:1.18rem;color:var(--accent);background:#070e23}
+.card{min-width:0;padding:5px 0;font-size:clamp(12px,1.15vw,17px);transition:transform .18s}
+.card img{background:radial-gradient(#394969,transparent 72%);height:clamp(74px,16vh,165px)}
+.card[aria-pressed=true]{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 20%,#0c1125);box-shadow:0 0 15px #6099ee44}
+.card[aria-pressed=true] img{transform:scale(1.09)}
+.info{min-height:0;line-height:1.42;font-size:clamp(14px,1.17vw,19px)}
+.info b,.combo{color:var(--accent)}
+.stat>div{background:#ffffff16;border-radius:8px}
+.stat i{background:linear-gradient(90deg,#855bff,var(--accent))}
+.go{background:linear-gradient(120deg,#ae3bf8,#5122de);border-color:#c38fff;font-weight:800}
+.go[data-mode="1"]{background:#10162c}
+#load,details{color:#d1d6f3;margin-top:6px}
+#game{padding:6px 1.4%;overflow:auto}
+.bar{padding:6px 12px;overflow-wrap:anywhere}
+.hp{height:13px;border:0;background:#030714;margin:4px 0}
+.hp:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#0005 0 10%)}
+#time{background:#100f29;border:1px solid #8963f6;font-variant-numeric:tabular-nums}
+.panels{gap:1.5vw;margin-top:10px}
+.panel{padding:10px;box-shadow:0 0 18px #0006}
+.clock{background:#ffffff20}.clock i{background:var(--accent)}
+.qt{display:block;overflow-wrap:anywhere}
+.opts button{background:#182340;color:white;overflow-wrap:anywhere}
+.opts button:disabled{opacity:1}
+.opts button.ok{background:#09563d;border-color:#50efac}
+.opts button.no{background:#78243f;border-color:#ff738a}
+.fb{min-height:1.5em;max-height:8vh;overflow:auto;color:#ffdfa4}
+#ed pre{color:#121830}
+@media(max-width:760px){.teams{gap:32px}.teams:after{top:50%}header{padding:4px}header h1{font-size:15px}header button{font-size:12px;padding:6px}.go{font-size:16px}.bar{font-size:13px;padding:4px}#time{font-size:18px;padding:4px}.panel{padding:5px}.combo{font-size:12px}.bars{gap:4px}}
+</style>
 </body>
 </html>
+
