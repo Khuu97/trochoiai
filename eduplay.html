@@ -130,7 +130,25 @@ footer{max-width:1120px;margin:auto;padding:0 18px 40px;color:var(--mut);font-si
 .feedback{text-align:center;color:#ffd679;overflow-wrap:anywhere}
 @media(max-width:740px){.lane{grid-template-columns:1fr}.racing .stagebar{font-size:13px}.racing .hp{font-size:11px;padding:3px}.racing .hp .t{display:block}.racing .hp span{display:block}.racing .hp .dot{display:none}.lane .qo{padding:6px;font-size:14px}.racing #racePanel{padding:6px}}
 </style>
-</head>
+<style>
+.raid #setupTitle{background-image:linear-gradient(90deg,#090e24,transparent),url(art/g-boss.svg)}
+.raid #setupNote{line-height:1.6}
+.raid #overlay{position:static;padding:10px 0}
+.raid #hud{width:calc(100% - 20px);flex-direction:row;justify-content:space-between}
+.raid #hud .hp{font-size:16px;max-width:230px}
+.raid #overlay .qbox{width:100%;background:#141c38;color:white;border:1px solid #424b75;padding:14px;color-scheme:dark;overflow-wrap:anywhere}
+.raid .qbox:not(.endbox){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.raid .qbox>:not(.qo){grid-column:1/-1;margin:0}
+.raid .qbox .qt{font-size:clamp(19px,1.8vw,30px)}
+.raid .qh,.raid .qe{color:#cfdaff;font-size:17px}
+.raid .qo{background:#242f54;color:white;border-color:#485988;font-size:clamp(17px,1.45vw,24px);margin:0}
+.raid .qo:hover:enabled{border-color:#edb960}
+.raid .qo.ok{background:#106348;border-color:#69ffc1}
+.raid .qo.no{background:#902e49;border-color:#ff8296}
+.raid .rank div{background:#283456}
+.raid .endbox>*{margin:8px 0!important}
+@media(max-width:640px){.raid .qbox:not(.endbox){grid-template-columns:1fr}.raid .qo{padding:7px}.raid #hud .hp{font-size:13px}.raid #stage3d{height:210px}}
+</style></head>
 <body>
 <header><div class="bar">
   <div class="logo">Edu<span>Play</span> 3D</div>
@@ -487,13 +505,13 @@ function chase(dt){
  cam.position.set(x-6.8-pull,3.15+pull*.52,side);
  cam.lookAt(x+3.6,.46,side*.25)
 }
-function resize(){if(!R)return;const b=$('#stage3d'),w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;R.renderer.setSize(w,h,false);if(R.camera){R.camera.aspect=w/h;R.camera.updateProjectionMatrix()}}
+function resize(){if(!R)return;const b=$('#stage3d'),w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;R.renderer.setSize(w,h,false);if(R.camera){R.camera.aspect=w/h;if(G?.key==='boss')R.camera.fov=2*Math.atan(Math.max(.29, .69*h/w))*180/Math.PI;R.camera.updateProjectionMatrix()}}
 function loop(){
   requestAnimationFrame(loop);
   const now=performance.now(),dt=Math.min(.05,(now-R.last)/1000);R.last=now;
   for(const t of R.tw.slice()){const k=Math.min(1,(now-t.s)/t.d);t.f(k);if(k>=1){const i=R.tw.indexOf(t);if(i>=0)R.tw.splice(i,1);t.r()}}
   if(G?.race&&R.scene)chase(dt);
-  R.upd.forEach(f=>f(dt,now/1000));
+  G?.pulse?.(now/1000);R.upd.forEach(f=>f(dt,now/1000));
   if(R.scene&&$('#stageWrap').hidden===false)R.renderer.render(R.scene,R.camera);
 }
 const anim=(d,f)=>new Promise(r=>R.tw.push({s:performance.now(),d,f,r}));
@@ -584,15 +602,54 @@ race:{name:'Đua xe 3D',ic:'🏎️',desc:'Trả lời đúng để xe lao về 
 
 boss:{name:'Đại chiến BOSS',ic:'👾',desc:'Cả đội hợp sức hạ BOSS. Đúng thì bắn trúng, sai thì BOSS phản công và mất mạng.',unit:'đòn',coop:true,
  build(s){
-  const n=G.teams.length;G.hp=G.maxhp=G.goal*n;G.lives=G.maxlives=Math.ceil(G.goal*n*.6);
-  s.add(M(Bx(80,.2,40),'#475569',0,-.1,0));
-  const b=new THREE.Group();
-  b.add(M(Bx(3.4,4,2.4),'#7c3aed',0,2.4,0),M(Bx(2.2,1.6,2),'#8b5cf6',0,5.2,0),M(Bx(.45,.3,.1),'#ef4444',-.55,5.3,1.02),M(Bx(.45,.3,.1),'#ef4444',.55,5.3,1.02),M(Bx(1.4,.25,.1),'#111',0,4.7,1.02));
-  [-.8,.8].forEach(x=>{const h=new THREE.Mesh(new THREE.ConeGeometry(.35,1.1,8),mat('#facc15'));h.position.set(x,6.55,0);b.add(h)});
-  b.add(M(Bx(.9,3,.9),'#6d28d9',-2.2,2.4,0),M(Bx(.9,3,.9),'#6d28d9',2.2,2.4,0),M(Bx(1,1.2,1),'#4c1d95',-.9,.6,0),M(Bx(1,1.2,1),'#4c1d95',.9,.6,0));
-  b.position.set(9,0,0);b.rotation.y=-Math.PI/2;s.add(b);G.boss=b;
-  G.teams.forEach((t,i)=>{const p=person(t.color);p.position.set(-7,0,(i-(n-1)/2)*2.6);p.rotation.y=Math.PI/2;s.add(p);t.obj=p});
-  return lookCam(0,7.5,17,1,2.6,0);
+  const n=G.teams.length;G.hp=G.maxhp=Math.min(bank.length,G.goal*n);G.lives=G.maxlives=Math.ceil(G.maxhp*.6);
+  const violet='#6540bd',ice='#6cfaff',gold='#ffbb54';
+  const ring=(r,color,x,y,z)=>{
+    const m=M(new THREE.TorusGeometry(r,.045,6,64),color,x,y,z);
+    m.rotation.x=Math.PI/2;m.material.emissive.set(color);s.add(m);return m
+  };
+  s.background=new THREE.Color('#100e30');
+  s.fog=new THREE.Fog('#261652',23,46);
+  s.add(M(Cy(16,.6,48),'#24224b',0,-.31,0));
+  for(const r of [10,10.4,14])ring(r,violet,0,.04,0);
+  for(let i=0;i<31;i++){
+    const x=i*1.6-24,h=2+6*Math.sin(i*17)**2;
+    s.add(M(Cy(.78,h,6),'#352568',x,h/2,-12),M(new THREE.OctahedronGeometry(.56),i%3?violet:ice,x,h+.7,-12))
+  }
+  const b=new THREE.Group();G.boss=b;s.add(b);b.position.x=7;b.rotation.y=-.84;
+  const gem=(x,y,z,w,h,c)=>{
+    const m=M(new THREE.OctahedronGeometry(1),c,x,y,z);
+    m.scale.set(w,h,w);b.add(m);return m
+  };
+  gem(0,3,0,2.05,2.7,violet);
+  gem(0,5,0,1.55,1.55,'#9080ff');
+  b.add(M(Bx(2.1,.64,.55),'#100c2e',0,5,.88));
+  const core=gem(0,3,1.75,.62,.85,ice),eyes=[],arms=[];
+  for(const d of [-1,1]){
+    const eye=M(Bx(.58,.16,.12),ice,d*.52,5,1.19);
+    eye.rotation.z=d*.23;b.add(eye);eyes.push(eye);
+    gem(d*1.17,6,0,.42,1.24,gold).rotation.z=-d*.45;
+    gem(d*2,3.7,0,1.1,1.25,'#9c74ff');
+    arms.push(gem(d*2.45,2,.35,.86,1.22,violet));
+    gem(d*.81,1.05,0,.73,1.15,'#493887')
+  }
+  const halo=ring(3.7,violet,7,3.6,-2);halo.rotation.x=0;
+  ring(2.9,gold,7,.06,0);
+  G.teams.forEach((t,i)=>{
+    const p=person(t.color);p.position.set(-7+1.7*(i-(n-1)/2),0,(i-(n-1)/2)*1.75);
+    p.rotation.y=1;p.scale.setScalar(1.35);s.add(p);t.obj=p;
+    t.pad=ring(1.02,t.color,p.position.x,.05,p.position.z)
+  });
+  G.pulse=time=>{
+    if(G.hp<=0)return;
+    const low=G.hp<=G.maxhp/2,wave=Math.sin(time*(low?5:2));
+    b.position.y=.26+.16*wave;
+    arms.forEach((m,i)=>m.position.y=2+(i?1:-1)*wave*.28);
+    core.rotation.y=time;
+    for(const m of [core,...eyes,halo])m.material.emissive.set(low?'#ff391f':ice).multiplyScalar(.72+.26*wave);
+    G.teams.forEach((t,i)=>t.pad.visible=i===G.cur)
+  };
+  return lookCam(0,7,18,0,3,0,32);
  },
  status:()=>'BOSS '+G.hp+'/'+G.maxhp+' · Mạng '+G.lives+'/'+G.maxlives,
  async react(ok,t){
@@ -600,15 +657,15 @@ boss:{name:'Đại chiến BOSS',ic:'👾',desc:'Cả đội hợp sức hạ BO
   if(ok){
     const orb=M(Sp(.4),t.color);s.add(orb);const p=t.obj.position;
     await anim(650,k=>orb.position.set(p.x+(7.2-p.x)*k,1.4+Math.sin(k*Math.PI)*1.2+(3-1.4)*k,p.z*(1-k)));
-    s.remove(orb);t.prog++;G.hp--;
+    s.remove(orb);orb.geometry.dispose();orb.material.dispose();t.prog++;G.hp--;
     await anim(380,k=>{const f=Math.sin(k*Math.PI);b.scale.setScalar(1+f*.1);b.children.forEach(c=>{if(c.material&&c.material.emissive)c.material.emissive.setRGB(f*.7,f*.1,f*.1)})});
     b.children.forEach(c=>c.material&&c.material.emissive&&c.material.emissive.setRGB(0,0,0));
     if(G.hp<=0)await anim(700,k=>{b.rotation.z=k*1.4;b.position.y=-k*1.5});
   }else{
     const orb=M(Sp(.45),'#dc2626');s.add(orb);const p=t.obj.position;
     await anim(700,k=>orb.position.set(7+(p.x-7)*k,3+(1.2-3)*k,p.z*k));
-    s.remove(orb);G.lives--;
-    await anim(450,k=>{t.obj.position.x=-7+Math.sin(k*Math.PI*6)*.25*(1-k)});
+    s.remove(orb);orb.geometry.dispose();orb.material.dispose();G.lives--;
+    await anim(450,k=>{t.obj.position.x=t.pad.position.x+Math.sin(k*Math.PI*6)*.25*(1-k)});
   }
  },
  check:()=>G.hp<=0||G.lives<=0},
@@ -932,7 +989,20 @@ let setupKey=null;
 function openSetup(k){
   setupKey=k;$('#setup').hidden=false;$('#setupTitle').textContent='Thiết lập: '+DEFS[k].name;
   if(k==='race')raceSetup();
+  if(k==='boss'){
+    document.body.classList.add('racing','raid');
+    $('#setupTitle').textContent='Đại chiến BOSS';
+    $('#mode').options[1].textContent='Hợp sức với máy';
+    $('label[for=goal]').textContent='Số đòn mỗi đội đóng góp (dự kiến)';
+    $('#goal').oninput=raidInfo;
+    $('#stageWrap').append($('#overlay'));
+  }
   buildNames();$('#setup').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function raidInfo(){
+ const n=$('#mode').value==='bot'?2:+$('#nTeams').value;
+ const hp=Math.min(bank.length,n*(+$('#goal').value||6));
+ $('#setupNote').textContent=SET_NAME+' · '+bank.length+' câu. Cần '+hp+' câu đúng để thắng. Cả lớp có '+Math.ceil(hp*.6)+' mạng chung. Sai hoặc hết giờ mất 1 mạng. Các đội lần lượt trả lời, có thể bù điểm cho nhau.';
 }
 function buildNames(){
   if(setupKey==="race")return raceNames();
@@ -940,8 +1010,9 @@ function buildNames(){
   const n=bot?1:+$('#nTeams').value;const box=$('#teamNames');box.textContent='';
   for(let i=0;i<n;i++){const w=el('div');const l=el('label',null,bot?'Tên người chơi':'Tên đội '+(i+1));l.setAttribute('for','tn'+i);
     const dot=el('span','dot');dot.style.background=COLORS[i];l.prepend(dot);const inp=el('input');inp.id='tn'+i;inp.value=bot?'Bạn':'Đội '+(i+1);w.append(l,inp);box.append(w)}
-  if(bot){const w=el('div');w.append(el('label',null,'Đối thủ'));const i=el('input');i.value='BOT';i.disabled=true;w.append(i);box.append(w)}
+  if(bot){const w=el('div');w.append(el('label',null,setupKey==='boss'?'Đồng đội':'Đối thủ'));const i=el('input');i.value='BOT';i.disabled=true;w.append(i);box.append(w)}
   $('#setupNote').textContent='Bộ đề: '+SET_NAME+' ('+bank.length+' câu). Đổi bộ đề ở tab Kho đề.';
+  if(setupKey==='boss')raidInfo();
 }
 $('#mode').onchange=buildNames;$('#nTeams').onchange=buildNames;
 
@@ -950,6 +1021,7 @@ $('#btnStart').onclick=()=>{
   const bot=$('#mode').value==='bot';const names=$$('#teamNames input').filter(i=>!i.disabled).map(i=>i.value.trim()||'Đội');
   const teams=names.map((nm,i)=>({name:nm,color:COLORS[i],prog:0,right:0,bot:false}));
   if(bot)teams.push({name:'BOT',color:COLORS[1],prog:0,right:0,bot:true});
+  if(setupKey==='boss'&&(!$('#goal').reportValidity()||!$('#secs').reportValidity()))return;
   if(setupKey==='race'){
    for(const id of ['#goal','#secs'])if(!$(id).reportValidity())return;
    if($('#mode').value!=='team'&&+$('#goal').value>bank.length){
@@ -979,13 +1051,21 @@ function startGame(key,teams,goal,secs){
 function stopGame(){
   if(G){G.over=true;G.cancel?.()}
   $('#racePanel').hidden=true;
-  if(G?.race&&R?.scene)R.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+  if((G?.race||G?.key==='boss')&&R?.scene)R.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
   G=null;
   if(R){R.tw.splice(0).forEach(t=>{try{t.f(1)}catch(e){}t.r()});R.scene=null}
   const o=$('#overlay');if(o)o.textContent='';
 }
 function updateHud(){
   if(!G)return;const hud=$('#hud');hud.textContent='';
+  if(G.key==='boss'){
+    for(const [name,val,max,color] of [['BOSS',G.hp,G.maxhp,'#ff6379'],['Mạng chung',G.lives,G.maxlives,'#41e8ca']]){
+      const d=el('div','hp',name+'  '+val+'/'+max),bar=el('div','b'),f=el('i');
+      f.style.width=100*val/max+'%';f.style.background=color;bar.append(f);d.append(bar);hud.append(d)
+    }
+    $('#status').textContent='Còn '+G.pool.length+' câu chưa mở';
+    return
+  }
   const max=G.def.maxScore?G.goal*3:G.goal;
   G.teams.forEach((t,i)=>{
     const d=el('div','hp'+(i===G.cur&&!G.over&&(!G.race||G.race==='team')?' cur':''));
@@ -1001,7 +1081,7 @@ async function play(g){
     const t=g.teams[g.cur];updateHud();
     const q=g.pool.pop();
     if(!q){finish('Đã hết câu hỏi trong kho đề.');return}
-    g.asked++;
+    g.asked++;if(g.key==="boss")updateHud();
     const ok=await ask(g,q,t);if(G!==g)return;
     if(ok)t.right++;
     await g.def.react(ok,t);if(G!==g)return;
@@ -1066,7 +1146,7 @@ function finish(reason){
   const row=el('div','row');row.style.justifyContent='center';
   const again=el('button','btn','Chơi lại');again.onclick=()=>startGame(g.key,g.teams.map(t=>({name:t.name,color:t.color,prog:0,right:0,bot:t.bot})),g.goal,g.secs);
   const back=el('button','btn sec','Về danh sách game');back.onclick=()=>$('#btnBack').click();
-  if(g.race){
+  if(g.race||g.key==='boss'){
    const settings=el('button','btn','Đổi chế độ');
    settings.onclick=()=>{stopGame();$('#stageWrap').hidden=true;$('#gamePick').hidden=false;window.scrollTo(0,0)};
    row.append(settings);
