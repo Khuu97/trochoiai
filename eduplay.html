@@ -542,6 +542,17 @@ function lookCam(px,py,pz,lx,ly,lz,fov=50){
 const COLORS=['#ef4444','#3b82f6','#16a34a','#f59e0b'];
 
 /* ---------- game definitions ---------- */
+const RAID_TYPES=[
+ {name:'Hộ vệ Pha Lê',rule:'Mỗi câu thứ 4, trả lời đúng hồi 1 mạng đã mất.',shell:'#6540bd',light:'#6cfaff',trim:'#ffbb54'},
+ {name:'Chúa tể Dung Nham',rule:'Mỗi câu thứ 4, sai hoặc hết giờ mất 2 mạng.',shell:'#ad3020',light:'#ffbc33',trim:'#ff6929'},
+ {name:'Nữ vương Băng Giá',rule:'Mỗi câu thứ 4, thời gian giảm 25%, làm tròn lên và còn ít nhất 8 giây.',shell:'#17689a',light:'#86faff',trim:'#cbecff'}
+];
+function raidTurn(g){
+ const special=g.key==='boss'&&g.asked%4===0;
+ return {seconds:special&&g.kind===2?Math.max(8,Math.ceil(g.secs*.75)):g.secs,
+ loss:special&&g.kind===1?2:1,heal:special&&g.kind===0?1:0,
+ hint:special?['Đúng hồi 1 mạng','Sai mất 2 mạng','Đóng băng thời gian'][g.kind]:''}
+}
 const DEFS={
 race:{name:'Đua xe 3D',ic:'🏎️',desc:'Trả lời đúng để xe lao về phía vạch đích. Sai thì xe bị trượt bánh.',unit:'bước',
  build(s){
@@ -603,7 +614,9 @@ race:{name:'Đua xe 3D',ic:'🏎️',desc:'Trả lời đúng để xe lao về 
 boss:{name:'Đại chiến BOSS',ic:'👾',desc:'Cả đội hợp sức hạ BOSS. Đúng thì bắn trúng, sai thì BOSS phản công và mất mạng.',unit:'đòn',coop:true,
  build(s){
   const n=G.teams.length;G.hp=G.maxhp=Math.min(bank.length,G.goal*n);G.lives=G.maxlives=Math.ceil(G.maxhp*.6);
-  const violet='#6540bd',ice='#6cfaff',gold='#ffbb54';
+  G.kind=$('#raidType').selectedIndex;
+  const {shell:violet,light:ice,trim:gold}=RAID_TYPES[G.kind];
+  $('#gname').textContent=RAID_TYPES[G.kind].name;
   const ring=(r,color,x,y,z)=>{
     const m=M(new THREE.TorusGeometry(r,.045,6,64),color,x,y,z);
     m.rotation.x=Math.PI/2;m.material.emissive.set(color);s.add(m);return m
@@ -622,14 +635,20 @@ boss:{name:'Đại chiến BOSS',ic:'👾',desc:'Cả đội hợp sức hạ BO
     m.scale.set(w,h,w);b.add(m);return m
   };
   gem(0,3,0,2.05,2.7,violet);
-  gem(0,5,0,1.55,1.55,'#9080ff');
+  gem(0,5,0,1.55,1.55,G.kind?gold:'#9080ff');
+  if(G.kind===1){
+    for(let j=-2;j<=2;j++)gem(j*.58,5.95,.1,.38,1.7-.3*Math.abs(j),j%2?gold:ice)
+  }else if(G.kind===2){
+    for(const d of [-1,1])for(let j=0;j<4;j++)
+      gem(d*(2.1+.4*j),4.6-.62*j,-.9,.46,2.7-.35*j,gold).rotation.z=-d*(.4+j*.23)
+  }
   b.add(M(Bx(2.1,.64,.55),'#100c2e',0,5,.88));
   const core=gem(0,3,1.75,.62,.85,ice),eyes=[],arms=[];
   for(const d of [-1,1]){
     const eye=M(Bx(.58,.16,.12),ice,d*.52,5,1.19);
     eye.rotation.z=d*.23;b.add(eye);eyes.push(eye);
     gem(d*1.17,6,0,.42,1.24,gold).rotation.z=-d*.45;
-    gem(d*2,3.7,0,1.1,1.25,'#9c74ff');
+    gem(d*2,3.7,0,1.1,1.25,G.kind?ice:'#9c74ff');
     arms.push(gem(d*2.45,2,.35,.86,1.22,violet));
     gem(d*.81,1.05,0,.73,1.15,'#493887')
   }
@@ -657,14 +676,14 @@ boss:{name:'Đại chiến BOSS',ic:'👾',desc:'Cả đội hợp sức hạ BO
   if(ok){
     const orb=M(Sp(.4),t.color);s.add(orb);const p=t.obj.position;
     await anim(650,k=>orb.position.set(p.x+(7.2-p.x)*k,1.4+Math.sin(k*Math.PI)*1.2+(3-1.4)*k,p.z*(1-k)));
-    s.remove(orb);orb.geometry.dispose();orb.material.dispose();t.prog++;G.hp--;
+    s.remove(orb);orb.geometry.dispose();orb.material.dispose();t.prog++;G.hp--;G.lives=Math.min(G.maxlives,G.lives+raidTurn(G).heal);
     await anim(380,k=>{const f=Math.sin(k*Math.PI);b.scale.setScalar(1+f*.1);b.children.forEach(c=>{if(c.material&&c.material.emissive)c.material.emissive.setRGB(f*.7,f*.1,f*.1)})});
     b.children.forEach(c=>c.material&&c.material.emissive&&c.material.emissive.setRGB(0,0,0));
     if(G.hp<=0)await anim(700,k=>{b.rotation.z=k*1.4;b.position.y=-k*1.5});
   }else{
-    const orb=M(Sp(.45),'#dc2626');s.add(orb);const p=t.obj.position;
+    const orb=M(Sp(raidTurn(G).loss===2?.77:.45),RAID_TYPES[G.kind].trim);s.add(orb);const p=t.obj.position;
     await anim(700,k=>orb.position.set(7+(p.x-7)*k,3+(1.2-3)*k,p.z*k));
-    s.remove(orb);orb.geometry.dispose();orb.material.dispose();G.lives--;
+    s.remove(orb);orb.geometry.dispose();orb.material.dispose();G.lives=Math.max(0,G.lives-raidTurn(G).loss);
     await anim(450,k=>{t.obj.position.x=t.pad.position.x+Math.sin(k*Math.PI*6)*.25*(1-k)});
   }
  },
@@ -994,6 +1013,11 @@ function openSetup(k){
     $('#setupTitle').textContent='Đại chiến BOSS';
     $('#mode').options[1].textContent='Hợp sức với máy';
     $('label[for=goal]').textContent='Số đòn mỗi đội đóng góp (dự kiến)';
+    const pick=el('select');pick.id='raidType';
+    RAID_TYPES.forEach(a=>pick.add(new Option(a.name)));
+    const label=el('label',null,'Chọn BOSS');label.htmlFor=pick.id;
+    const rule=el('p','note');pick.onchange=()=>rule.textContent=RAID_TYPES[pick.selectedIndex].rule;pick.onchange();
+    $('#teamNames').before(label,pick,rule);
     $('#goal').oninput=raidInfo;
     $('#stageWrap').append($('#overlay'));
   }
@@ -1002,7 +1026,7 @@ function openSetup(k){
 function raidInfo(){
  const n=$('#mode').value==='bot'?2:+$('#nTeams').value;
  const hp=Math.min(bank.length,n*(+$('#goal').value||6));
- $('#setupNote').textContent=SET_NAME+' · '+bank.length+' câu. Cần '+hp+' câu đúng để thắng. Cả lớp có '+Math.ceil(hp*.6)+' mạng chung. Sai hoặc hết giờ mất 1 mạng. Các đội lần lượt trả lời, có thể bù điểm cho nhau.';
+ $('#setupNote').textContent=SET_NAME+' · '+bank.length+' câu. Cần '+hp+' câu đúng để thắng. Cả lớp có '+Math.ceil(hp*.6)+' mạng chung. Thông thường, sai hoặc hết giờ mất 1 mạng. Các đội lần lượt trả lời, có thể bù điểm cho nhau.';
 }
 function buildNames(){
   if(setupKey==="race")return raceNames();
@@ -1063,7 +1087,7 @@ function updateHud(){
       const d=el('div','hp',name+'  '+val+'/'+max),bar=el('div','b'),f=el('i');
       f.style.width=100*val/max+'%';f.style.background=color;bar.append(f);d.append(bar);hud.append(d)
     }
-    $('#status').textContent='Còn '+G.pool.length+' câu chưa mở';
+    $('#status').textContent=(G.asked&&!G.over&&raidTurn(G).hint?raidTurn(G).hint+' · ':'')+'Còn '+G.pool.length+' câu chưa mở';
     return
   }
   const max=G.def.maxScore?G.goal*3:G.goal;
@@ -1096,7 +1120,8 @@ function ask(g,q,t){
     const ov=$('#overlay');ov.textContent='';
     const box=el('div','qbox');
     const qh=el('div','qh');const who=el('span');const dot=el('span','dot');dot.style.background=t.color;who.append(dot,document.createTextNode(t.name+(t.bot?' (BOT)':'')));
-    const tmTxt=el('span',null,g.secs+'s');qh.append(who,el('span',null,'Câu '+g.asked),tmTxt);
+    const {seconds,hint}=raidTurn(g);if(hint)who.append(' · '+hint);
+    const tmTxt=el('span',null,seconds+'s');qh.append(who,el('span',null,'Câu '+g.asked),tmTxt);
     const tm=el('div','tm'),bar=el('i');tm.append(bar);
     box.append(qh,tm,el('div','qt',q.q));
     let done=false;const btns=[];
@@ -1114,8 +1139,8 @@ function ask(g,q,t){
     const t0=performance.now();
     const iv=setInterval(()=>{
       if(G!==g){clearInterval(iv);return}
-      const left=g.secs-(performance.now()-t0)/1000;
-      bar.style.width=Math.max(0,left/g.secs*100)+'%';tmTxt.textContent=Math.max(0,Math.ceil(left))+'s';
+      const left=seconds-(performance.now()-t0)/1000;
+      bar.style.width=Math.max(0,left/seconds*100)+'%';tmTxt.textContent=Math.max(0,Math.ceil(left))+'s';
       if(left<=0)end(-1);
     },100);
     if(t.bot){setTimeout(()=>{if(G!==g)return;const right=Math.random()<.62;let p=opts.findIndex(o=>o.c===right);if(p<0)p=0;end(p)},1300+Math.random()*1200)}
