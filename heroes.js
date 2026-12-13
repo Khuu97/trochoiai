@@ -175,7 +175,7 @@ export function createHero(id,outfit="classic",hue="auto"){
  const arms=[node('arm-1'),node('arm1')],legs=[node('leg-1'),node('leg1')];
  let action='Idle',time=0,length=1;
  function play(name){
-  action=name;time=0;length=name==='Hit_A'?.36:name==='Death_A'?.66:.78;return length
+  action=name;time=0;length=name==='Kneel'?1.08:name==='Hit_A'?.87:name==='Death_A'?.66:.78;return length
  }
  const star=node("star");
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -184,20 +184,25 @@ export function createHero(id,outfit="classic",hue="auto"){
   Math.sin(Math.PI*.5*(t<peak?(t-start)/(peak-start):(end-t)/(end-peak)))**2;
  function update(dt){
   time+=dt;if(star)star.rotation.z=.24*Math.sin(time*2);const t=Math.min(1,time/length),idle=Math.sin(time*3),run=action==='Running_A'?Math.sin(time*19):0;
-  const fall=action==='Death_A'?t*t:0,hit=action==='Hit_A'?Math.sin(t*Math.PI):0;
+  const smooth=x=>{const q=Math.max(0,Math.min(1,x));return q*q*(3-2*q)};
+  const down=smooth(t/.34),recover=1-smooth((t-.56)/.44);
+  const hurt=action==='Hit_A',defeat=action==='Death_A';
+  const kneel=action==='Kneel'?down*recover*(reduced.matches?.38:1):0;
+  const fall=defeat?smooth(t/.72):hurt?down*recover*(reduced.matches?.19:1):0;
+  const hit=hurt?pulse(t,0,.16,.47):0;
   const cheer=action==='Cheer'?1:0,attack=/Attack|Shoot/.test(action)?Math.sin(Math.PI*Math.min(1,t*1.18)):0;
   const active=/Attack|Shoot/.test(action)&&!reduced.matches;
   const wind=active?pulse(t,0,.22,.4):0,strike=active?pulse(t,.21,.4,.8):0;
   const mage=id==='Mage',archer=id==='Rogue_Hooded',heavy=id==='Barbarian';
   const rise=mage?.23*attack:heavy?-.16*wind-.09*strike:archer?-.1*wind:-.06*wind;
-  body.position.z=active?(heavy?.21:.14)*(strike-wind):0;
+  body.position.z=active?(heavy?.21:.14)*(strike-wind):-.36*fall+.1*kneel;
   body.rotation.y=archer?-.65*wind+.24*strike:heavy?.55*wind-.63*strike:mage?.32*attack:.43*wind-.37*strike;
   head.rotation.y=-body.rotation.y*.65;
-  body.position.y=(active?rise:0)+.52+.021*idle+.075*Math.abs(run)+cheer*.16*Math.abs(idle)-fall*.21;
-  body.rotation.x=-fall*1.45-hit*.38+attack*.21+.1*Math.abs(run);
+  body.position.y=(active?rise:0)+.52+.021*idle+.075*Math.abs(run)+cheer*.16*Math.abs(idle)-fall*.13-.22*kneel;
+  body.rotation.x=-fall*1.46-hit*.23+.86*kneel+attack*.21+.1*Math.abs(run);
   body.rotation.x+=heavy?.38*strike-.3*wind:mage?-.23*strike:.12*strike;
   cape.rotation.x=.22+.13*Math.abs(run)+.085*idle+.48*strike;
-  head.rotation.x=.045*idle-.16*attack;
+  head.rotation.x=.045*idle-.16*attack+.42*kneel+.17*fall;
   arms.forEach((a,i)=>{
    const s=i?1:-1;a.rotation.z=s*(.2+.05*idle+cheer*2.1+hit*.61);
    a.rotation.x=-.45+s*run*.8-attack*(i?1.72:1.04)-cheer*.44;
@@ -207,7 +212,9 @@ export function createHero(id,outfit="classic",hue="auto"){
     else if(heavy){a.rotation.x=-.45-2.37*wind-.82*strike;a.rotation.z+=s*.33*wind}
     else a.rotation.x=-.45-(i?1.25*strike:1.05*wind+.55*strike)
    }else a.rotation.y=0;
-   legs[i].rotation.x=-s*(.14+run*.86+.28*wind+.18*strike)
+   a.rotation.x+=kneel*(i?-.56:.41)-fall*.35;
+   a.rotation.z+=s*(kneel*.18+fall*.65);
+   legs[i].rotation.x=-s*(.14+run*.86+.28*wind+.18*strike)+fall*.23+kneel*(i?.38:-1.72)
   })
  }
  update(0);return {root,play,update}
