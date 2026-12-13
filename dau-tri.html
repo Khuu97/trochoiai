@@ -60,7 +60,7 @@ ul{text-align:left;margin:8px auto;max-width:42em;padding-left:1.2em}
 </style>
 <div class="setbar"><label>Bộ đề <select id="set"></select></label><a href="#" id="toKho" style="color:var(--do);font-weight:800">Mở Kho đề</a><span class="hide"><button id="bNew"></button><button id="bEdit"></button><button id="bDel"></button></span></div>
 <div class="setbar"><label>Chế độ <select id="combat"><option value="classic">Cơ bản</option><option value="tactics">Chiến thuật</option></select></label>
-<label>Đấu trường <select id="world"><option value="castle">Thành cổ</option><option value="ice">Hang băng</option><option value="lava">Núi lửa</option></select></label></div>
+<label>Đấu trường <select id="world"><option value="castle">Thành cổ</option><option value="ice">Hang băng</option><option value="lava">Núi lửa</option><option value="grove">Rừng đom đóm</option><option value="dunes">Đền mặt trời</option></select></label></div>
 <div class="teams">
 <div class="team"><input id="n0" value="Đội Xanh" maxlength="16" aria-label="Tên đội bên trái"><figure><canvas id="preview0" width="384" height="384" aria-hidden="true"></canvas><figcaption id="name0"></figcaption></figure><div class="cards" id="k0"></div><div class="info" id="i0"></div></div>
 <div class="team red"><input id="n1" value="Đội Đỏ" maxlength="16" aria-label="Tên đội bên phải"><figure><canvas id="preview1" width="384" height="384" aria-hidden="true"></canvas><figcaption id="name1"></figcaption></figure><div class="cards" id="k1"></div><div class="info" id="i1"></div></div>
@@ -588,11 +588,48 @@ function landscape(ice){
  }
  return S.children.slice(start)
 }
+// Build only the selected scenery. Each group is reused on the next round.
+function horizon(forest){
+ const start=S.children.length;
+ neon(new THREE.CircleGeometry(1.55,40),forest?'#c9ffea':'#ffdc77',0,2.46,-14).material.fog=false;
+ if(forest){
+  for(let j=0;j<18;j++){
+   const x=(j%2?1:-1)*(2.4+Math.floor(j/2)*1.6),z=-6-(j%4)*2;
+   const h=2.5+(j%5)*.65;
+   put(new THREE.CylinderGeometry(.22,.42,h,7),'#412b45',x,h/2,z);
+   for(let k=0;k<3;k++)put(new THREE.ConeGeometry(1.65-.32*k,2.6,7),['#09514f','#087267','#319572'][k],x,h-.95+k*.97,z);
+  }
+  for(const sign of [-1,1])for(let j=0;j<7;j++){
+   const x=sign*(3.85+.86*j),z=-3-j*.35;
+   put(new THREE.DodecahedronGeometry(.78),'#215c60',x,.17,z);
+   neon(new THREE.SphereGeometry(.23,8,5),j%2?'#51dfd5':'#aa86ff',x,1,z).scale.y=.55;
+   put(B(.11,.59,.11),'#8bc9c7',x,.69,z)
+  }
+  const points=new THREE.BufferGeometry();
+  points.setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:66},()=>[rnd(-10,10),rnd(.35,4.5),rnd(-8,-2)]).flat(),3));
+  S.add(new THREE.Points(points,new THREE.PointsMaterial({color:'#ffed88',size:.085})))
+ }else{
+  for(const sign of [-1,1]){
+   for(let j=0;j<4;j++){
+    const x=sign*(2.8+j*2.6),z=-11+j*1.55,h=3.1+.55*j;
+    put(B(1,h,1),'#be7448',x,h/2,z);
+    for(const y of [.38,h-.31])put(B(1.42,.47,1.46),'#f0b159',x,y,z);
+    neon(B(.11,h*.61,.05),'#ffe497',x,h*.5,z+.53);
+    put(new THREE.ConeGeometry(.98,1.12,4),'#dc9756',x,h+.48,z,{ry:Math.PI/4})
+   }
+   put(new THREE.ConeGeometry(5.5,5,4),'#a45352',sign*8,1,-17,{ry:Math.PI/4})
+  }
+  for(let j=0;j<6;j++)put(B(7-j*.74,.36,3-j*.32),'#b97253',0,.18+j*.36,-9);
+  neon(new THREE.RingGeometry(1.78,1.83,48),'#ffe79e',0,2.46,-14).material.fog=false
+ }
+ const group=new THREE.Group();group.add(...S.children.slice(start));S.add(group);
+ return [group]
+}
 function selectWorld(){
  const id=document.getElementById('world').value;
- if(!worlds[id])worlds[id]=landscape(id==='ice');
+ if(!worlds[id])worlds[id]=['grove','dunes'].includes(id)?horizon(id==='grove'):landscape(id==='ice');
  for(const [key,objects] of Object.entries(worlds))for(const obj of objects)obj.visible=key===id;
- const [sky,floor,trim]=({castle:['#211845','#323553','#a88aff'],ice:['#184477','#285174','#70f5ff'],lava:['#501632','#372132','#ff793d']})[id];
+ const [sky,floor,trim]=({grove:['#102e44','#244545','#90ffd5'],dunes:['#a64a51','#774345','#ffcd74'],castle:['#211845','#323553','#a88aff'],ice:['#184477','#285174','#70f5ff'],lava:['#501632','#372132','#ff793d']})[id];
  S.background.set(sky);S.fog.color.set(sky);field.material.color.set(floor);
  for(const o of S.children.slice(0,firstWall))if(o.geometry instanceof THREE.RingGeometry)o.material.color.set(trim)
 }
@@ -720,7 +757,10 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
  if(u){herald(a.n,HOME[i],tx,c);const b=document.getElementById('banner');b.textContent=info.name+'!';b.classList.remove('on');void b.offsetWidth;b.classList.add('on');if(!motion.matches&&!lightweight)charge(HOME[i],c);circle(HOME[i],c,1.2);zoomT=motion.matches?0:1;window.sfx&&sfx(false);wait(.7,()=>{zoomT=0;go()})}else go()}
 function pump(){if(busy||!queue.length)return;busy=true;perform(queue.shift(),()=>{busy=false;pump()})}
 function attack(i,info,land){queue.push({i,info,land});pump()}
-function clear(){sweep=focus=0;tweens=[];queue=[];busy=false;slow=0;shake=0;zoomT=0;parts.forEach(({m})=>{S.remove(m);m.geometry.dispose();m.material.dispose()});parts=[];
+function clear(){
+ const banner=document.getElementById('banner');
+ banner.classList.remove('on');banner.textContent='';
+ sweep=focus=0;tweens=[];queue=[];busy=false;slow=0;shake=0;zoomT=0;parts.forEach(({m})=>{S.remove(m);m.geometry.dispose();m.material.dispose()});parts=[];
  for(const o of [...S.children])if(o.isMesh&&o.material.blending===THREE.AdditiveBlending)S.remove(o)}
 async function setup(x,y){selectWorld();const g=++gen;clear();actors.forEach(a=>S.remove(a.o));actors=[];
  const list=await Promise.all([make(0,x),make(1,y)]);if(g!==gen)return;actors=list;list.forEach(a=>S.add(a.o))}
@@ -787,6 +827,12 @@ function renderArena(){
 }
 R.setAnimationLoop(()=>{if(mode==='home'&&!busy){preview?.(performance.now());clock.getDelta();return}let dt=Math.min(clock.getDelta(),.05);for(const gem of jewels)gem.rotation.y+=dt*1.8;
  const seconds=clock.elapsedTime;
+ const forest=worlds.grove?.[0];
+ if(forest?.visible&&!motion.matches){
+  const lights=forest.children.at(-1);
+  lights.position.set(.32*Math.sin(seconds*.55),.17*Math.cos(seconds*.95),0);
+  lights.material.size=.085+.02*Math.sin(seconds*2)
+ }
  flames.forEach((m,i)=>{m.scale.y=1.85+(motion.matches?0:.36*Math.sin(seconds*11+i*5));m.rotation.z=.2*(i%3-1)});
  const real=dt;if(slow>0){slow-=real;dt*=.25}
  actors.forEach(a=>{a.rig.update(dt);if(a.after>0&&(a.after-=dt)<=0)play(a,'Idle')});
