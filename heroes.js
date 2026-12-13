@@ -178,17 +178,36 @@ export function createHero(id,outfit="classic",hue="auto"){
   action=name;time=0;length=name==='Hit_A'?.36:name==='Death_A'?.66:.78;return length
  }
  const star=node("star");
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ // Wind-up, contact at 40% of the existing clip, then recovery.
+ const pulse=(t,start,peak,end)=>t<=start||t>=end?0:
+  Math.sin(Math.PI*.5*(t<peak?(t-start)/(peak-start):(end-t)/(end-peak)))**2;
  function update(dt){
   time+=dt;if(star)star.rotation.z=.24*Math.sin(time*2);const t=Math.min(1,time/length),idle=Math.sin(time*3),run=action==='Running_A'?Math.sin(time*19):0;
   const fall=action==='Death_A'?t*t:0,hit=action==='Hit_A'?Math.sin(t*Math.PI):0;
   const cheer=action==='Cheer'?1:0,attack=/Attack|Shoot/.test(action)?Math.sin(Math.PI*Math.min(1,t*1.18)):0;
-  body.position.y=.52+.021*idle+.075*Math.abs(run)+cheer*.16*Math.abs(idle)-fall*.21;
+  const active=/Attack|Shoot/.test(action)&&!reduced.matches;
+  const wind=active?pulse(t,0,.22,.4):0,strike=active?pulse(t,.21,.4,.8):0;
+  const mage=id==='Mage',archer=id==='Rogue_Hooded',heavy=id==='Barbarian';
+  const rise=mage?.23*attack:heavy?-.16*wind-.09*strike:archer?-.1*wind:-.06*wind;
+  body.position.z=active?(heavy?.21:.14)*(strike-wind):0;
+  body.rotation.y=archer?-.65*wind+.24*strike:heavy?.55*wind-.63*strike:mage?.32*attack:.43*wind-.37*strike;
+  head.rotation.y=-body.rotation.y*.65;
+  body.position.y=(active?rise:0)+.52+.021*idle+.075*Math.abs(run)+cheer*.16*Math.abs(idle)-fall*.21;
   body.rotation.x=-fall*1.45-hit*.38+attack*.21+.1*Math.abs(run);
-  head.rotation.x=.045*idle-.16*attack;cape.rotation.x=.22+.13*Math.abs(run)+.085*idle;
+  body.rotation.x+=heavy?.38*strike-.3*wind:mage?-.23*strike:.12*strike;
+  cape.rotation.x=.22+.13*Math.abs(run)+.085*idle+.48*strike;
+  head.rotation.x=.045*idle-.16*attack;
   arms.forEach((a,i)=>{
    const s=i?1:-1;a.rotation.z=s*(.2+.05*idle+cheer*2.1+hit*.61);
    a.rotation.x=-.45+s*run*.8-attack*(i?1.72:1.04)-cheer*.44;
-   legs[i].rotation.x=-s*(.14+run*.86)
+   if(active){
+    if(mage){a.rotation.z+=s*1.25*wind;a.rotation.x=-.45-1.37*strike-.64*wind}
+    else if(archer){a.rotation.x=-.45-(i?.48:1.14)*wind-1.18*strike;a.rotation.y=s*.37*wind}
+    else if(heavy){a.rotation.x=-.45-2.37*wind-.82*strike;a.rotation.z+=s*.33*wind}
+    else a.rotation.x=-.45-(i?1.25*strike:1.05*wind+.55*strike)
+   }else a.rotation.y=0;
+   legs[i].rotation.x=-s*(.14+run*.86+.28*wind+.18*strike)
   })
  }
  update(0);return {root,play,update}
