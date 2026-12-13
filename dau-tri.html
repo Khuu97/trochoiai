@@ -736,7 +736,7 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
    ctx.forEach((context,i)=>{
     if(pickC[i]!==n)return;
     context.clearRect(0,0,384,384);
-    context.drawImage(r.domElement,0,0)
+    context.drawImage(r.domElement,0,0,context.canvas.width,context.canvas.height)
    })
   }
  }}
