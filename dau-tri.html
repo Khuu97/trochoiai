@@ -465,6 +465,31 @@ for(let i=0;i<22;i++)put(new THREE.ConeGeometry(3,rnd(4,11),5),'#322858',i*2-21,
 neon(new THREE.RingGeometry(1.64,1.71,48),'#cb90ff',0,2.5,-10);
 // Thành đá phía sau sàn đấu
 for(const o of S.children.slice(firstWall)){o.position.y*=.51;o.scale.y*=.51}
+// Castle terrace with layered silhouettes and warm stonework.
+for(let row=0;row<5;row++)for(let col=0;col<14;col++){
+ const x=(col-6.5)*.85+(row%2)*.4,z=-4.8+row*.78;
+ put(B(.81,.035,.74),['#706581','#79718b','#625d79'][(row+col)%3],x,.025,z,{flat:true});
+}
+for(const side of [-1,1]){
+ for(let j=0;j<7;j++){
+  const x=side*(3+j*.62);
+  put(B(.59,.9,.5),'#776784',x,.45,-5.8);
+  put(B(.64,.14,.58),'#c1a1a1',x,.97,-5.8);
+  if(j%2===0)put(B(.38,.38,.5),'#9c859d',x,1.21,-5.8);
+ }
+ const x=side*5.5,z=-7.7;
+ put(new THREE.CylinderGeometry(.8,1.05,3.8,8),'#8d7b9c',x,1.9,z);
+ put(new THREE.CylinderGeometry(1.03,.96,.28,8),'#ceb0b1',x,3.8,z);
+ put(new THREE.ConeGeometry(1.15,1.8,8),'#5c397c',x,4.8,z);
+ neon(B(.19,.65,.04),'#ffd498',x,2.9,z+.82);
+ put(B(.06,2.2,.06),'#d8b879',x,5.6,z);
+ put(B(.8,.5,.035),side<0?'#448bc9':'#b64f70',x+side*.4,6.2,z);
+ for(let j=0;j<4;j++){
+  const dx=side*(2+j*2.8),dz=-22-j*2;
+  put(new THREE.CylinderGeometry(.7,1.15,3+j*.7,6),'#65547f',dx,2,dz);
+  put(new THREE.ConeGeometry(1,2,6),'#53386f',dx,4.5+j*.35,dz);
+ }
+}
 const flames=[],motion=matchMedia('(prefers-reduced-motion: reduce)');
 for(const side of [-1,1]){
  const tint=side<0?'#52bcff':'#ff587a';
