@@ -7,8 +7,10 @@
 <meta name="claude:search" content="Trò chơi đối kháng 1 đấu 1 ôn tập theo môn, tải bộ đề riêng từ Word hoặc Excel, mỗi đội một câu hỏi riêng và chạm độc lập để ra đòn. Nhân vật chibi 3D hiệp sĩ, chiến binh, cung thủ, pháp sư có chỉ số và tuyệt chiêu, đánh nhau trong đấu trường đá.">
 <link rel="preload" as="script" href="cauhoi-mau.js">
 <link rel="modulepreload" href="vendor/three.module.min.js">
-<link rel="preload" as="fetch" crossorigin href="m/Knight.txt">
-<link rel="preload" as="fetch" crossorigin href="m/Mage.txt">
+<link rel="preload" as="fetch" crossorigin href="m/Knight.glb.gz">
+<link rel="preload" as="fetch" crossorigin href="m/Mage.glb.gz">
+<link rel="preload" as="image" href="art/Knight.webp">
+<link rel="preload" as="image" href="art/Mage.webp">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
 <style>
 :root{--do:#A8231C;--kem:#F4EBDB;--giay:#FFF9EE;--vang:#E0A526;--muc:#2B2118;--xanh:#2E7D5B;--lam:#1F5C99}
@@ -426,13 +428,9 @@ const load=document.getElementById('load');
 try{
 
 
-const [THREE,{GLTFLoader},{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass},{clone:cloneRig}]=await Promise.all([
+const [THREE,{GLTFLoader},{clone:cloneRig}]=await Promise.all([
  import('three'),
  import('three/addons/loaders/GLTFLoader.js'),
- import('three/addons/postprocessing/EffectComposer.js'),
- import('three/addons/postprocessing/RenderPass.js'),
- import('three/addons/postprocessing/UnrealBloomPass.js'),
- import('three/addons/postprocessing/OutputPass.js'),
  import('three/addons/utils/SkeletonUtils.js')
 ]);
 window.createImageBitmap=undefined; // ảnh trong mô hình nạp qua <img>
@@ -597,11 +595,41 @@ function selectWorld(){
 
 
 
-const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.4,.94);comp.addPass(bloom);comp.addPass(new OutputPass());
+let comp,bloomRequested=false;
+async function prepareBloom(){
+ const [{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all([
+ import('three/addons/postprocessing/EffectComposer.js'),
+ import('three/addons/postprocessing/RenderPass.js'),
+ import('three/addons/postprocessing/UnrealBloomPass.js'),
+ import('three/addons/postprocessing/OutputPass.js'),
+ ]);
+ if(lightweight)return;
+ const next=new EffectComposer(R);
+ next.addPass(new RenderPass(S,cam));
+ next.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.4,.94));
+ next.addPass(new OutputPass());comp=next
+}
 const loader=new GLTFLoader(),HOME=[-2.2,2.2],cache={};
 const KIT={Knight:{atk:'1H_Melee_Attack_Chop',fx:'#6fd3ff'},Barbarian:{atk:'2H_Melee_Attack_Chop',fx:'#ff9a2e'},Rogue_Hooded:{atk:'1H_Ranged_Shoot',fx:'#a8ff4d',far:true},Mage:{atk:'Spellcast_Shoot',fx:'#c46bff',far:true}};
-const file=n=>cache[n]||(cache[n]=fetch('m/'+n+'.txt').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).then(t=>Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0)).buffer));
+// Prefer the compressed binary. The original base64 models remain a fallback.
+async function readModel(n,priority){
+ if(window.DecompressionStream){
+  try{
+   const r=await fetch('m/'+n+'.glb.gz',{priority});
+   if(!r.ok)throw Error(r.status);
+   const data=await r.arrayBuffer();
+   const bytes=new Uint8Array(data);
+   if(bytes[0]===0x67&&bytes[1]===0x6c)return data;
+   return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  }catch(e){console.warn('Dùng mô hình dự phòng',n)}
+ }
+ const r=await fetch('m/'+n+'.txt',{priority});
+ if(!r.ok)throw Error(r.status);
+ return Uint8Array.from(atob((await r.text()).trim()),c=>c.charCodeAt(0)).buffer
+}
+function file(n,priority='auto'){
+ return cache[n]??=readModel(n,priority).catch(e=>{delete cache[n];throw e})
+}
 let actors=[],tweens=[],parts=[],queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0,zoomT=0;
 function play(a,n,once,hold){const c=a.clips[n];if(!c)return 0;const act=a.mix.clipAction(c);act.reset();act.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);act.clampWhenFinished=!!once;
  if(a.cur&&a.cur!==act)a.cur.fadeOut(.12);act.fadeIn(.12).play();a.cur=act;a.after=once&&!hold?c.duration:0;return c.duration}
@@ -627,7 +655,7 @@ function costume(map,n){
 // Share decoded geometry and animations, but give each player an independent skeleton.
 const templates=new Map();
 async function make(p,n){
- if(!templates.has(n))templates.set(n,file(n).then(data=>loader.parseAsync(data,'')));
+ if(!templates.has(n))templates.set(n,file(n).then(data=>loader.parseAsync(data,'')).catch(e=>{templates.delete(n);throw e}));
  const g=await templates.get(n),o=cloneRig(g.scene);
  o.position.set(HOME[p],0,0);o.rotation.y=p?-Math.PI/2:Math.PI/2;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;m.material=m.material.clone();if(m.material.map)m.material.map=costume(m.material.map,n)}});
  const head=o.getObjectByName('head');
@@ -764,7 +792,7 @@ async function setup(x,y){
  actors.forEach(a=>S.remove(a.o));actors=[];
  const list=await Promise.all([make(0,x),make(1,y)]);if(g!==gen)return;actors=list;list.forEach(a=>S.add(a.o))}
 let mode=document.body.classList.contains('play')?'game':'home';
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h);comp.setSize(w,h);cam.aspect=w/h;
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h);comp?.setSize(w,h);cam.aspect=w/h;
  const dist=Math.max(14.5,12/cam.aspect);cam.userData={dist};
  const q=mode==='game'?document.getElementById('panels').offsetHeight:0;
  cam.setViewOffset(w,h,0,q?Math.max(0,h/2-(h-q)*.64):0,w,h);cam.updateProjectionMatrix()}
@@ -773,7 +801,7 @@ function view(v){mode=v;frames=sample=0;requestAnimationFrame(size)}
 addEventListener('resize',size);new ResizeObserver(size).observe(document.getElementById('panels'));size();
 // ảnh chân dung cho thẻ chọn
 let preview;
-async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(384,384);
+async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(256,256);
  const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,50);c.position.set(1.6,2,5.6);c.lookAt(0,1.25,0);
  sc.add(new THREE.HemisphereLight('#ffffff','#667766',2.4));const l=new THREE.DirectionalLight('#ffffff',1.6);l.position.set(3,5,4);sc.add(l);
  const models=new Map();
@@ -784,6 +812,11 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
    const a=await make(0,n);
    a.o.position.set(0,0,0);models.set(n,a);previous=''
   }catch(e){console.warn('Không tải được chân dung',n,e)}
+ }
+ if(!navigator.connection?.saveData){
+  for(const n of Object.keys(KIT))if(!pickC.includes(n)){
+   file(n,'low').then(()=>{if(mode==='home'&&!pending.has(n))portrait(n)}).catch(()=>{})
+  }
  }
  const ctx=[0,1].map(i=>document.getElementById('preview'+i).getContext('2d'));
  let last=-1,previous='';
@@ -807,6 +840,10 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
 const clock=new THREE.Clock();
 let sample=0,frames=0,lightweight=false;
 function renderArena(){
+ if(mode==='game'&&!bloomRequested&&!lightweight){
+  bloomRequested=true;
+  prepareBloom().catch(e=>console.warn('Tắt quầng sáng',e))
+ }
  if(!lightweight&&mode==='game'){
   const now=performance.now();
   if(!sample)sample=now;
@@ -818,7 +855,7 @@ function renderArena(){
    frames=sample=0
   }
  }
- if(lightweight)R.render(S,cam);else comp.render()
+ if(lightweight||!comp)R.render(S,cam);else comp.render()
 }
 R.setAnimationLoop(()=>{if(mode==='home'&&!busy){preview?.(performance.now());clock.getDelta();return}let dt=Math.min(clock.getDelta(),.05);for(const gem of jewels)gem.rotation.y+=dt*1.8;
  const seconds=clock.elapsedTime;
@@ -840,7 +877,9 @@ function startPreview(){
  if(mode==='home')portraits().catch(e=>console.warn('Không tải được ảnh chọn nhân vật',e));
  else document.getElementById('bHome').addEventListener('click',startPreview,{once:true})
 }
-setTimeout(startPreview,850);
+setTimeout(startPreview,220);
+
+
 }catch(e){console.error(e);load.textContent='Không tải được phần 3D (cần mạng và trình duyệt hỗ trợ). Vẫn chơi được phần câu hỏi.'}
 </script>
 <style>
