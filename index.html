@@ -160,7 +160,7 @@ GAMES.forEach(g=>{const a=document.createElement('a');a.className='card';a.href=
 function guide(duel){
  $('guideTitle').textContent=duel?'Đấu trí 1 VS 1':'Hướng dẫn chơi';
  $('guideText').innerHTML=duel?
- '<p>Chọn nhân vật và đấu với máy hoặc đội bạn. Mỗi bên có câu hỏi riêng, 20 giây mỗi câu.</p><p>Trả lời đúng càng nhanh, đòn đánh càng mạnh. Đúng 3 câu liên tiếp để tung tuyệt chiêu. Sai hoặc hết giờ sẽ bị phản đòn.</p><p>Hạ đối thủ hoặc giữ tỉ lệ máu cao hơn sau 3 phút để thắng.</p>':
+ '<p>Chọn nhân vật và đấu với máy hoặc đội bạn. Mỗi bên có câu hỏi riêng, 20 giây mỗi câu.</p><p>Mọi nhân vật có 120 HP. Đúng đánh 15 HP, sai hoặc hết giờ mất 5 HP. Ở chế độ cơ bản, đúng 3 câu liên tiếp để tung tuyệt chiêu.</p><p>Hạ đối thủ hoặc giữ tỉ lệ máu cao hơn sau 3 phút để thắng.</p>':
  '<p>Chọn bộ câu hỏi trong Kho đề rồi mở một trò chơi. Bấm “Tất cả game” để quay lại.</p>'+GAMES.map(g=>`<p><b>${g.ten}</b> · ${g.mo}</p>`).join('');
  $('guide').showModal()
 }
