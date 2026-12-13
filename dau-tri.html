@@ -779,6 +779,19 @@ body:not(.play) #stage,body:has(#home:not(.hide)) #bHome{visibility:hidden}
 </style><style>
 header button[aria-pressed=true]{background:#42287e;border-color:#b695ff}
 @media(max-width:490px){header h1{display:none}header>div{width:100%;display:flex;justify-content:end;gap:3px}header button{font-size:11px;padding:5px 3px}}
+
+@media(min-width:1051px) and (max-height:850px){
+ #home{padding:5px 2%}
+ #home .setbar{display:inline-flex;vertical-align:middle;margin:3px 6px 8px}
+ #home .setbar select{padding:5px}
+ #home #set{max-width:25vw}
+ .team{padding:6px 2%;row-gap:3px}
+ .team figure,.team .info p{margin:4px 0}
+ .team canvas{max-width:24vh}
+ .team .card img{height:9vh}
+ .team .cards{margin:2px 0}
+ .team .info{line-height:1.3}
+}
 </style></body>
 </html>
 

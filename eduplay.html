@@ -185,6 +185,17 @@ footer{max-width:1120px;margin:auto;padding:0 18px 40px;color:var(--mut);font-si
 .vaultKeys button{font:inherit;font-weight:bold;color:white;border-radius:10px;border:1px solid #9271c9;background:#493675;min-width:48px;padding:10px 16px;cursor:pointer}
 .vaultKeys button:is(:focus,:hover){background:#ffcf70;color:#241934}
 @media(max-width:640px){.vaultKeys{display:grid;grid-template-columns:repeat(3,1fr)}.vault #hud .hp{font-size:12px}}
+
+@media(min-width:900px){
+ #hud .hp,.raid #hud .hp,#status{font-size:clamp(16px,1.32vw,21px)}
+ .raid .qh,.raid .qe{font-size:clamp(17px,1.38vw,22px)}
+ .raid .qo,.lane .qo{line-height:1.3;overflow-wrap:anywhere}
+ .raid .qo{padding:9px 12px}
+ .racing #stage3d:not(:has(.qbox)){height:var(--track-height,clamp(205px,38vh,440px))}
+ #racePanel{padding:8px 10px;margin-top:6px}
+ .lane .qo{padding:6px 8px;font-size:clamp(18px,1.38vw,24px)}
+ .lane strong,#racePanel>span{font-size:clamp(16px,1.3vw,22px)}
+}
 </style></head>
 <body>
 <header><div class="bar">
@@ -1569,6 +1580,16 @@ function raceStatus(g){
  const remaining=g.pool.length;
  $('#status').textContent='Câu '+g.asked+' · Còn '+remaining+' câu'+(g.race==='solo'?' · '+g.elapsed.toFixed(1)+' s':'');
 }
+// Keep the answer area visible on short classroom displays.
+const racePanel=$('#racePanel');
+function fitTrack(){
+ const stage=$('#stage3d');
+ if(!racePanel.offsetHeight||innerWidth<900){stage.style.removeProperty('--track-height');return}
+ const available=innerHeight-stage.getBoundingClientRect().top-scrollY-racePanel.offsetHeight-16;
+ stage.style.setProperty('--track-height',Math.max(135,Math.min(available,innerHeight*.38,440))+'px');
+}
+new ResizeObserver(fitTrack).observe(racePanel);
+window.addEventListener('resize',fitTrack);
 function raceRound(g,q){
  const panel=$('#racePanel'),duo=g.race==='duo';
  const options=q.fixed?q.o.map((_,i)=>i):shuffle([0,1,2,3]);
