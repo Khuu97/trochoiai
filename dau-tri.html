@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Đấu trí 1 VS 1</title>
 <meta name="claude:search" content="Trò chơi đối kháng 1 đấu 1 ôn tập theo môn, tải bộ đề riêng từ Word hoặc Excel, mỗi đội một câu hỏi riêng và chạm độc lập để ra đòn. Nhân vật chibi 3D hiệp sĩ, chiến binh, cung thủ, pháp sư có chỉ số và tuyệt chiêu, đánh nhau trong đấu trường đá.">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
 <style>
 :root{--do:#A8231C;--kem:#F4EBDB;--giay:#FFF9EE;--vang:#E0A526;--muc:#2B2118;--xanh:#2E7D5B;--lam:#1F5C99}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -379,7 +379,7 @@ function preview(){const r=rowsData?fromRows(rowsData):parse($('edtext').value);
 $('edtext').oninput=()=>{rowsData=null;preview()};
 $('edfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('edmsg').textContent='Đang đọc file…';rowsData=null;
  try{const ext=f.name.split('.').pop().toLowerCase();
-  if(ext==='docx'){await lib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','mammoth');
+  if(ext==='docx'){await lib('vendor/mammoth.browser.min.js','mammoth');
    const h=(await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()},{styleMap:['u => u']})).value;
    const doc=new DOMParser().parseFromString(h,'text/html');
    doc.querySelectorAll('u,strong').forEach(x=>{if(x.textContent.trim()&&!x.parentElement.closest('u,strong')){x.prepend('[[');x.append(']]')}});
