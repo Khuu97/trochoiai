@@ -72,12 +72,12 @@ ul{text-align:left;margin:8px auto;max-width:42em;padding-left:1.2em}
 <li>Mỗi đội có <b>câu hỏi riêng</b>, bốc ngẫu nhiên. Hai đội trả lời cùng lúc, không chờ nhau.</li>
 </ul><ul id="advanced" hidden>
 <li>Chọn kỹ năng trước khi trả lời. Mỗi câu mặc định là Đánh. Chỉ trừ MP khi đúng, sau đó cộng 30 MP trong 5 giây đầu, 25 MP trong 5 giây tiếp theo hoặc 20 MP nếu chậm hơn. Tối đa 100 MP.</li>
-<li>Thủ (20 MP) giảm 70% sát thương đòn kế. Hồi máu (40 MP) hồi 15% máu tối đa. Tuyệt chiêu (100 MP) theo nhân vật.</li>
-<li>Mỗi mốc 3 câu đúng liên tiếp tăng 50% sát thương nếu tấn công. Mỗi mốc 5 câu hồi 10% máu. Pháp sư nhận thêm 5 MP và sát thương cơ sở tăng từ 12 lên 12,4.</li>
-<li>Sai mất 5 HP. Hết 20 giây mất lượt. Cả hai đều ngắt chuỗi đúng.</li>
-</ul><ul id="basic"><li><b>Đúng:</b> ra đòn, trả lời càng nhanh đòn càng mạnh. Sau đó có câu mới.</li>
-<li><b>Sai hoặc quá 20 giây:</b> bị đối thủ phản đòn, xem đáp án 3 giây rồi sang câu mới.</li>
-<li><b>Đúng 3 câu liên tiếp:</b> tung tuyệt chiêu.</li>
+<li>Đúng luôn đánh 15 HP. Thủ (20 MP) giảm 70% sát thương đòn kế. Hồi máu (40 MP) cộng 18 HP. Tuyệt chiêu (100 MP) đánh 30 HP.</li>
+<li>Cứ 5 câu đúng liên tiếp hồi 12 HP. Các nhân vật có cùng chỉ số.</li>
+<li>Sai hoặc hết giờ mất 5 HP. Cả hai đều ngắt chuỗi đúng.</li>
+</ul><ul id="basic"><li><b>Đúng:</b> đối thủ mất 15 HP, bất kể tốc độ trả lời.</li>
+<li><b>Sai hoặc quá 20 giây:</b> đội mình mất 5 HP và ngắt chuỗi đúng. Xem đáp án trong 3 giây.</li>
+<li><b>Đúng 3 câu liên tiếp:</b> tung tuyệt chiêu với cùng mức 15 HP.</li>
 </ul><ul><li><b>Thắng:</b> đối thủ hết máu. Hết 3 phút thì đội còn tỉ lệ máu cao hơn thắng.</li>
 <li>Chạm vào đáp án ở khung đội mình. Bàn phím: đội trái 1 2 3 4, đội phải 7 8 9 0.</li>
 </ul></details>
@@ -146,11 +146,14 @@ Excel: cột Câu hỏi | A | B | C | D | Đáp án (A–D) | Giải thích</pre
 let DATA=window.CAUHOI_MAU||[];
 
 // Chỉ số nhân vật
+const ATTACK=15, PENALTY=ATTACK/3, MAX_HP=120;
+const hero=(ten,chieu)=>({ten,chieu,hp:MAX_HP});
 const HERO={
- Knight:{ten:'Hiệp sĩ',hp:105,cong:10,thu:20,ult:1.3,chieu:'Khiên Thánh',mo:'Thủ chắc nhất, đòn nhẹ.',um:'đòn x1,3 và có khiên chặn trọn đòn kế tiếp'},
- Barbarian:{ten:'Chiến binh',hp:120,cong:11,thu:8,ult:1.7,chieu:'Địa Chấn',mo:'Nhiều máu nhất, cân bằng.',um:'bổ rìu rung đất, đòn x1,7'},
- Rogue_Hooded:{ten:'Cung thủ',hp:106,cong:12.5,thu:8,ult:1.5,chieu:'Mưa Tên',mo:'Đánh xa, công khá.',um:'đòn x1,5 xuyên qua giáp'},
- Mage:{ten:'Pháp sư',hp:96,cong:14,thu:0,ult:2,chieu:'Thiên Thạch',mo:'Công cao nhất, không có giáp.',um:'gọi thiên thạch, đòn x2'}};
+ Knight:hero('Hiệp sĩ','Khiên Thánh'),
+ Barbarian:hero('Chiến binh','Địa Chấn'),
+ Rogue_Hooded:hero('Cung thủ','Mưa Tên'),
+ Mage:hero('Pháp sư','Thiên Thạch')
+};
 
 const $=id=>document.getElementById(id),SEC=20,MATCH=180;
 const pickC=['Knight','Mage'];
@@ -210,7 +213,8 @@ function show(id){window.scrollTo(0,0);['home','game','end'].forEach(x=>$(x).cla
 function info(p){const h=HERO[pickC[p]];[...$('k'+p).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pickC[p]));
  $('name'+p).textContent=h.ten;
  const row=(n,v,max,t)=>`<div class="stat"><span>${n}</span><div><i style="width:${v/max*100}%"></i></div><b>${t}</b></div>`;
- $('i'+p).innerHTML=row('Máu',h.hp,120,h.hp)+row('Công',h.cong,14,h.cong)+row('Thủ',h.thu,20,h.thu+'%')+`<p>${h.mo}</p><p>✨ <b>${h.chieu}:</b> ${h.um}.</p>`}
+ $('i'+p).innerHTML=row('Máu',h.hp,MAX_HP,h.hp)+row('Công',ATTACK,ATTACK,ATTACK)+
+  '<p>Đúng: đối thủ mất '+ATTACK+' HP.<br>Sai hoặc hết giờ: mất '+PENALTY+' HP.</p><p>✦ <b>'+h.chieu+'</b></p>'}
 info(0);info(1);
 const looks=[0,1].map(i=>{
  const panel=document.createElement('div');
@@ -231,7 +235,7 @@ const looks=[0,1].map(i=>{
 });
 
 function bar(p){const t=team[p],el=$('b'+p),h=HERO[t.k],v=Math.max(0,t.shown);
- el.querySelector('span').textContent=`${t.name} · ${h.ten} · ${v}/${h.hp}${t.shield?' 🛡️':''}`;el.querySelector('.hp i').style.width=v/h.hp*100+'%';
+ el.querySelector('span').textContent=`${t.name} · ${h.ten} · ${v}/${h.hp}`;el.querySelector('.hp i').style.width=v/h.hp*100+'%';
  controls(p);
  el.querySelector('.combo').textContent=tactical?
   `MP ${t.mp}/100 · Chuỗi ${t.streak}${t.guard?' · Đang thủ':''}`:t.streak%3?`🔥 ${t.streak%3}/3 tới tuyệt chiêu`:''}
@@ -240,7 +244,7 @@ $('combat').onchange=()=>{
  $('advanced').hidden=!$('basic').hidden
 };
 function start(m){tactical=$('combat').value==='tactics';DATA=current().q;mode=m;run++;over=false;if(sound||music)unlockAudio();beatIndex=0;updateTrack();historyLog=[];left=MATCH;clearInterval(tick);
- team=[0,1].map(p=>({k:pickC[p],name:p===1&&m===1?'Máy':($('n'+p).value.trim()||(p?'Đội Đỏ':'Đội Xanh')),hp:HERO[pickC[p]].hp,shown:HERO[pickC[p]].hp,mp:0,choice:0,guard:false,streak:0,shield:false,right:0,total:0,open:false}));
+ team=[0,1].map(p=>({k:pickC[p],name:p===1&&m===1?'Máy':($('n'+p).value.trim()||(p?'Đội Đỏ':'Đội Xanh')),hp:HERO[pickC[p]].hp,shown:HERO[pickC[p]].hp,mp:0,choice:0,guard:false,streak:0,right:0,total:0,open:false}));
  deck=[mix(DATA.map((_,i)=>i)),mix(DATA.map((_,i)=>i))];
  window.G&&G.setup(pickC[0],pickC[1]);show('game');[0,1].forEach(p=>{bar(p);ask(p)});
  let last=Date.now();clock();
@@ -257,39 +261,41 @@ function ask(p){const t=team[p],box=$('p'+p),other=team[1-p].qi;
  box.querySelector('.qt').textContent=d[0];box.querySelector('.fb').textContent='';box.querySelector('.clock i').style.width='100%';
  const o=box.querySelector('.opts');o.innerHTML='';order.forEach((x,k)=>{const b=document.createElement('button');b.textContent='ABCD'[k]+'. '+d[x];
   if(p===1&&mode===1)b.disabled=true;else b.onpointerdown=b.onclick=()=>answer(p,k);o.append(b)})}
-function damage(src,dst,base,ult){const a=team[src],d=team[dst],A=HERO[a.k],D=HERO[d.k];
- if(d.shield){d.shield=false;return{n:0,block:true}}
- let n=base*A.cong/11;if(ult)n*=A.ult;if(!(ult&&a.k==='Rogue_Hooded'))n*=1-D.thu/100;if(d.guard){n*=.3;d.guard=false}n=Math.round(n);d.hp=Math.max(0,d.hp-n);return{n}}
+function damage(d,amount){
+ const n=d.guard?Math.round(amount*.3):amount;
+ d.guard=false;
+ d.hp=Math.max(0,d.hp-n);
+ return {n}
+}
 function strike(src,dst,res,ult){const my=run,d=team[dst],after=d.hp;
  const info={...res,ult,kill:after===0,name:ult?HERO[team[src].k].chieu:''};
- const land=()=>{if(my!==run)return;d.shown=tactical?d.hp:after;bar(0);bar(1)};
+ const land=()=>{if(my!==run)return;d.shown=d.hp;bar(0);bar(1)};
  if(window.G&&G.ready())G.attack(src,info,land);else land()}
 const costs=[0,20,40,100],skills=['Đánh','Thủ','Hồi máu','Tuyệt chiêu'];
 function allowed(t,k){
- return t.mp>=costs[k]&&!(k===1&&(t.guard||t.shield))&&!(k===2&&t.hp===HERO[t.k].hp)
+ return t.mp>=costs[k]&&!(k===1&&(t.guard))&&!(k===2&&t.hp===HERO[t.k].hp)
 }
-function resolveMove(p,k,ok,expired){
- const t=team[p],h=HERO[t.k];
+function resolveMove(p,k,ok){
+ const t=team[p];
  if(!ok){
   t.streak=0;
-  if(tactical&&!expired)t.hp=Math.max(0,t.hp-5);
-  return tactical?null:{src:1-p,res:damage(1-p,p,7,false),ult:false}
+  t.hp=Math.max(0,t.hp-PENALTY);
+  t.shown=t.hp;
+  return null
  }
  t.right++;t.streak++;t.best=Math.max(t.best||0,t.streak);
- const speed=Math.max(0,t.time/SEC);
- let base=10+8*speed,ult=t.streak%3===0;
+ let ult=t.streak%3===0,amount=ATTACK;
  if(tactical){
   if(!allowed(t,k))k=0;
-  t.mp=Math.min(100,t.mp-costs[k]+(t.k==='Mage'?5:0)+(speed>=.75?30:speed>=.5?25:20));
-  if(t.streak%5===0)t.hp=Math.min(h.hp,t.hp+Math.round(.1*h.hp));
-  if(k===1){t.guard=true;return null}
-  if(k===2){t.hp=Math.min(h.hp,t.hp+Math.round(.15*h.hp));return null}
+  const speed=Math.max(0,t.time/SEC);
+  t.mp=Math.min(100,t.mp-costs[k]+(speed>=.75?30:speed>=.5?25:20));
+  if(t.streak%5===0)t.hp=Math.min(MAX_HP,t.hp+12);
+  if(k===1)t.guard=true;
+  if(k===2)t.hp=Math.min(MAX_HP,t.hp+18);
   ult=k===3;
-  base=(t.k==='Mage'?12.4:12)*(speed>=.75?1.2:speed>=.5?1.1:1)*(t.streak%3===0?1.5:1);
+  if(ult)amount*=2
  }
- const res=damage(p,1-p,base,ult);
- if(ult&&t.k==='Knight')t.shield=true;
- return {src:p,res,ult}
+ return {src:p,res:damage(team[1-p],amount),ult}
 }
 let tactical=false;
 function controls(p){
@@ -314,16 +320,16 @@ function answer(p,k){
  historyLog.push({p,q:t.qi,ok,timeout:k<0,choice:k<0?'Hết giờ':bs[k].textContent.slice(3)});
  bs.forEach(b=>b.disabled=true);bs[t.good].classList.add('ok');bs[t.good].append(' ✔');
  if(tactical&&mode===1&&p===1)t.choice=t.mp===100?3:t.hp<.35*HERO[t.k].hp&&allowed(t,2)?2:team[0].mp===100&&allowed(t,1)?1:0;
- const move=resolveMove(p,t.choice,ok,k<0);
- if(tactical)t.shown=t.hp;
+ const move=resolveMove(p,t.choice,ok);
+ t.shown=t.hp;
  if(ok){
-  const label=move?.ult?HERO[t.k].chieu:!move?skills[t.choice]:tactical&&t.streak%3===0?'Chí mạng':'Chính xác';
-  box.querySelector('.fb').textContent='✓ '+label+'!';
+  const label=move?.ult?HERO[t.k].chieu:tactical&&t.choice?skills[t.choice]:'Chính xác';
+  box.querySelector('.fb').textContent='✓ '+label+' · −'+move.res.n+' HP';
   tone(780,.15,'sine',.08);
  }else{
 
   if(k>=0){bs[k].classList.add('no');bs[k].append(' ✘')}
-  box.querySelector('.fb').textContent=(k<0?'Hết giờ. ':tactical?'Sai · −5 HP. ':'Sai. ')+(d[5]||'');tone(150,.25)
+  box.querySelector('.fb').textContent=(k<0?'Hết giờ':'Sai')+' · −'+PENALTY+' HP. '+(d[5]||'');tone(150,.25)
  }
  if(move)strike(move.src,1-move.src,move.res,move.ult);
  bar(0);bar(1);
@@ -483,7 +489,7 @@ const [THREE,{createHero},{EffectComposer},{RenderPass},{UnrealBloomPass},{Outpu
 
 const box=document.getElementById('stage'),R=new THREE.WebGLRenderer({antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;box.append(R.domElement);
-const S=new THREE.Scene();S.background=new THREE.Color('#211845');S.fog=new THREE.Fog('#211845',14,32);
+const S=new THREE.Scene();S.background=new THREE.Color('#211845');S.fog=new THREE.Fog('#211845',18,38);
 const cam=new THREE.PerspectiveCamera(32,1,.8,100);
 S.add(new THREE.HemisphereLight('#ffffff','#78668f',2));
 const sun=new THREE.DirectionalLight('#fff2d6',2);sun.position.set(4,10,7);sun.castShadow=true;
@@ -494,22 +500,22 @@ let seed=7;const rnd=(a,b)=>a+(b-a)*((seed=(seed*16807)%2147483647)/2147483647);
 const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),flat={flat:true,rx:-Math.PI/2};
 // Sàn đá, vòng sáng và khán đài
 put(new THREE.PlaneGeometry(80,80),'#101128',0,-.1,0,flat);
-put(new THREE.CircleGeometry(6,32),'#323553',0,0,0,flat);
+put(new THREE.CircleGeometry(7.6,48),'#323553',0,0,0,flat);
 const neon=(geo,c,x,y,z,rot=0)=>{
  const obj=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:c}));
  obj.position.set(x,y,z);obj.rotation.x=rot;S.add(obj);return obj
 };
-for(const r of [1.1,1.19,4.84,5.12,5.9])
+for(const r of [1.1,1.19,6.2,6.5,7.45])
  neon(new THREE.RingGeometry(r-.035,r,64),'#a88aff',0,.045,0,-Math.PI/2);
 for(let i=0;i<24;i++){
  const a=i*Math.PI/12;
- put(B(.024,.01,4.6),'#141832',3.5*Math.sin(a),.006,3.5*Math.cos(a),{ry:a,flat:true});
+ put(B(.024,.01,6.2),'#141832',4.3*Math.sin(a),.006,4.3*Math.cos(a),{ry:a,flat:true});
 }
 const firstWall=S.children.length;
 const jewels=[];
 for(const side of [-1,1]){
  const color=side<0?'#40cdff':'#ff467e';
- neon(new THREE.RingGeometry(.93,1,32),color,side*2.2,.051,0,-Math.PI/2);
+ neon(new THREE.RingGeometry(.93,1,32),color,side*3.65,.051,0,-Math.PI/2);
  for(let i=0;i<5;i++){
   const x=side*(1.4+i*2.3),z=-9+i*.99,h=5+i*.4;
   put(B(2.4,2,.7),'#252443',x,1,z);
@@ -563,7 +569,7 @@ for(const side of [-1,1]){
   put(new THREE.ConeGeometry(1.35,1.6,8),'#472767',x,h+.8,z);
   neon(B(.22,.82,.1),'#ffd793',x,h-1,z+1.12);
  }
- for(const x of [1.2,5.2]){
+ for(const x of [1.2,7.1]){
   const z=x===1.2?-6.4:-3.5;
   put(new THREE.CylinderGeometry(.17,.35,1.3,8),'#453552',side*x,.65,z);
   put(new THREE.CylinderGeometry(.45,.2,.35,8),'#c18b49',side*x,1.4,z);
@@ -681,7 +687,7 @@ function selectWorld(){
 
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.4,.94);comp.addPass(bloom);comp.addPass(new OutputPass());
-const HOME=[-2.2,2.2];
+const HOME=[-3.65,3.65];
 const KIT={Knight:{atk:'1H_Melee_Attack_Chop',fx:'#6fd3ff'},Barbarian:{atk:'2H_Melee_Attack_Chop',fx:'#ff9a2e'},Rogue_Hooded:{atk:'1H_Ranged_Shoot',fx:'#a8ff4d',far:true},Mage:{atk:'Spellcast_Shoot',fx:'#c46bff',far:true}};
 let actors=[],tweens=[],parts=[],queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0,zoomT=0;
 function play(a,name,once,hold){
@@ -820,7 +826,7 @@ async function setup(x,y){selectWorld();const g=++gen;clear();actors.forEach(a=>
  const list=await Promise.all([make(0,x),make(1,y)]);if(g!==gen)return;actors=list;list.forEach(a=>S.add(a.o))}
 let mode=document.body.classList.contains('play')?'game':'home';
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h);comp.setSize(w,h);cam.aspect=w/h;
- const dist=Math.max(14.5,12/cam.aspect);cam.userData={dist};
+ const dist=Math.max(18.8,18/cam.aspect);cam.userData={dist};
  const q=mode==='game'?document.getElementById('panels').offsetHeight:0;
  cam.setViewOffset(w,h,0,q?Math.max(0,h/2-(h-q)*.64):0,w,h);cam.updateProjectionMatrix()}
 new ResizeObserver(()=>{if(mode==='game')size()}).observe(document.getElementById('panels'));
@@ -896,10 +902,10 @@ R.setAnimationLoop(()=>{if(mode==='end'){clock.getDelta();return}if(mode==='home
  sweep+=(focus-sweep)*(1-Math.exp(-6*real));
  impactTime=Math.max(0,impactTime-real);
  const beat=motion.matches?0:Math.sin(Math.PI*impactTime/.56)**2;
- const d=cam.userData.dist*(1-.105*zoom-.07*beat);
+ const d=cam.userData.dist*(1-.045*zoom-.025*beat);
  const angle=sweep*.17+.085*beat*impactSide;
- cam.position.set(Math.sin(angle)*d+Math.sin(shake*90)*shake*.38,d*.085+Math.cos(shake*70)*shake*.25,Math.cos(angle)*d);
- cam.lookAt(sweep*.54+impactSide*beat*.64,1.05+.1*zoom,0);renderArena()});
+ cam.position.set(Math.sin(angle)*d+Math.sin(shake*90)*shake*.38,d*.143+Math.cos(shake*70)*shake*.25,Math.cos(angle)*d);
+ cam.lookAt(sweep*.34+impactSide*beat*.42,1.12+.1*zoom,0);renderArena()});
 window.G={setup,attack,view,refreshPortraits:()=>preview?.(performance.now()),ready:()=>actors.length===2,busy:()=>busy||queue.length>0};
 await setup(...pickC);load.textContent='';
 await portraits();
