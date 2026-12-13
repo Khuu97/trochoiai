@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trò chơi AI</title>
 <meta name="claude:search" content="Cổng trò chơi học tập gồm Đấu trí 1-1 nhân vật 3D và sáu game ôn tập 3D: đua xe, đại chiến boss, sút phạt đền, leo núi, xây tháp, rương kho báu. Có tab Kho đề lưu nhiều bộ câu hỏi từ Word, Excel; mọi game dùng chung bộ đề đang chọn. Giao diện tối nhiều màu, thẻ game lớn.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link href="vendor/be-vietnam.css" rel="stylesheet">
 <style>
 :root{--bg:#0b1026;--bg2:#141b3d;--ink:#fff;--mut:#aab3d6;--gold:#ffc83d;--line:rgba(255,255,255,.1)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -247,7 +246,7 @@ function preview(){const r=rowsData?fromRows(rowsData):parse($('edtext').value);
 $('edtext').oninput=()=>{rowsData=null;preview()};
 $('edfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('edmsg').textContent='Đang đọc file…';rowsData=null;
  try{const ext=f.name.split('.').pop().toLowerCase();
-  if(ext==='docx'){await lib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','mammoth');
+  if(ext==='docx'){await lib('vendor/mammoth.browser.min.js','mammoth');
    const h=(await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()},{styleMap:['u => u']})).value;
    const doc=new DOMParser().parseFromString(h,'text/html');
    doc.querySelectorAll('u,strong').forEach(x=>{if(x.textContent.trim()&&!x.parentElement.closest('u,strong')){x.prepend('[[');x.append(']]')}});

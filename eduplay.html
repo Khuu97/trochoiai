@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EduPlay 3D – Game ôn tập và công cụ AI cho giáo viên</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="vendor/be-vietnam.css" rel="stylesheet">
 <style>
 :root{--bg:#f4f6fb;--ink:#14213d;--mut:#5b667a;--brand:#3b5bdb;--brand2:#2b44a8;--acc:#f59f00;--ok:#2f9e44;--bad:#e03131;--card:#fff;--line:#e3e8f2}
 *{box-sizing:border-box}
@@ -342,8 +341,8 @@ footer{max-width:1120px;margin:auto;padding:0 18px 40px;color:var(--mut);font-si
 </main>
 <footer>EduPlay 3D là sản phẩm độc lập. Mô hình 3D được dựng bằng khối hình cơ bản, không dùng tài nguyên của bên thứ ba.</footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="vendor/three-r128.min.js"></script>
+
 <script>
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -431,6 +430,12 @@ $('#fileIn').onchange=async ev=>{
   try{
     let text;
     if(/\.docx$/i.test(f.name)){
+      if(!window.mammoth)await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.src='vendor/mammoth.browser.min.js';script.onload=resolve;
+        script.onerror=()=>reject(new Error('Không tải được thư viện đọc Word.'));
+        document.head.append(script);
+      });
       if(!window.mammoth)throw new Error('Không tải được thư viện đọc Word.');
       text=(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
     }else text=await f.text();
