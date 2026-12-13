@@ -525,6 +525,44 @@ for(let j=0;j<17;j++)put(B(.58,.56,.62),'#565274',j*1.24-9.92,1.19,-9+Math.abs(j
 
 // Dựng từng cảnh một lần khi được chọn. Dùng chung sàn và ánh sáng hai đội.
 const castle=S.children.slice(firstWall).filter(o=>!o.isLight&&!(o.geometry instanceof THREE.RingGeometry&&o.position.z===0));
+// Batch fixed masonry by lighting model. Animated lights and gems stay independent.
+const {mergeGeometries}=await import('three/addons/utils/BufferGeometryUtils.js');
+function batchStatic(parent,objects){
+ const groups=new Map();
+ for(const obj of objects){
+  const key=obj.material.type+obj.castShadow;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(obj)
+ }
+ for(const group of groups.values()){
+  if(group.length<2)continue;
+  const pieces=group.map(obj=>{
+   obj.updateMatrix();
+   const geo=obj.geometry.index?obj.geometry.toNonIndexed():obj.geometry.clone();
+   geo.applyMatrix4(obj.matrix);
+   geo.deleteAttribute('uv');
+   const rgb=new Float32Array(geo.attributes.position.count*3);
+   for(let i=0;i<rgb.length;i+=3)obj.material.color.toArray(rgb,i);
+   geo.setAttribute('color',new THREE.BufferAttribute(rgb,3));
+   return geo
+  });
+  const geometry=mergeGeometries(pieces);
+  pieces.forEach(g=>g.dispose());
+  if(!geometry)continue;
+  const material=group[0].material.clone();
+  material.color.set(0xffffff);material.vertexColors=true;
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.castShadow=group[0].castShadow;mesh.receiveShadow=group[0].receiveShadow;
+  group.forEach(o=>{parent.remove(o);o.geometry.dispose();o.material.dispose()});
+  parent.add(mesh)
+ }
+}
+const moving=new Set([...flames,...jewels]);
+const masonry=castle.filter(o=>o.isMesh&&!moving.has(o));
+const fixed=new THREE.Group();
+S.add(fixed);fixed.add(...masonry);
+batchStatic(fixed,masonry);
+castle.splice(0,castle.length,...castle.filter(o=>!masonry.includes(o)),fixed);
 const worlds={castle},field=S.children.find(o=>o.geometry instanceof THREE.CircleGeometry);
 function landscape(ice){
  const start=S.children.length;
@@ -628,6 +666,36 @@ async function make(p,n){const g=await loader.parseAsync((await file(n)).slice(0
    const sign=jewel(new THREE.OctahedronGeometry(.125),gold,0,.54,.44);
    sign.scale.set(.8,1.4,.45)
   }
+  // Sculpted details follow the animated head in the arena and in portraits.
+  const band=(radius,height,y,color)=>{
+   const trim=jewel(new THREE.CylinderGeometry(radius,radius+.012,height,16),color,0,y,0);
+   trim.scale.z=1.06;
+  };
+  if(n==='Knight'){
+   band(.505,.065,.62,gold);
+   for(const side of [-1,1]){
+    jewel(new THREE.CylinderGeometry(.15,.15,.075,8),gold,side*.49,.46,0).rotation.z=Math.PI/2;
+    jewel(new THREE.OctahedronGeometry(.10),'#1682ed',side*.54,.46,0)
+   }
+  }else if(n==='Mage'){
+   band(.436,.085,.65,gold);
+   for(const side of [-1,1]){
+    jewel(B(.045,.27,.045),gold,side*.56,.39,0);
+    jewel(new THREE.OctahedronGeometry(.091),'#65edff',side*.56,.23,0).scale.y=1.5
+   }
+  }else if(n==='Barbarian'){
+   band(.493,.09,.55,'#934321');
+   for(const side of [-1,1]){
+    jewel(new THREE.CylinderGeometry(.09,.145,.3,7),'#f6cf8d',side*.54,.68,0).rotation.z=-side*1.05;
+    jewel(new THREE.ConeGeometry(.095,.34,7),'#fff0c4',side*.71,.89,0).rotation.z=-side*.32
+   }
+  }else{
+   for(let j=0;j<3;j++){
+    const leaf=jewel(new THREE.OctahedronGeometry(.12),['#86e44e','#ffe391','#139768'][j],-.37-j*.08,.73+j*.095,.13);
+    leaf.scale.set(.65,2,.45);leaf.rotation.z=.25+j*.32
+   }
+  }
+  batchStatic(crown,[...crown.children]);
   head.add(crown)
  }
  const a={o,n,kit:KIT[n],mix:new THREE.AnimationMixer(o),clips:Object.fromEntries(g.animations.map(c=>[c.name,c])),dead:false};play(a,'Idle');return a}
@@ -774,17 +842,24 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
   }
  }}
 const clock=new THREE.Clock();
-let sample=0,frames=0,lightweight=false;
+// Start with a low-cost frame. Only enable bloom and shadows with headroom.
+let sample=0,frames=0,lightweight=true,qualityChecked=false;
+function quality(lite){
+ lightweight=lite;
+ R.setPixelRatio(lite?.75:Math.min(devicePixelRatio,1.5));
+ R.shadowMap.enabled=!lite;size()
+}
+quality(true);
 function renderArena(){
- if(!lightweight&&mode==='game'){
+ if(mode==='game'&&(!qualityChecked||!lightweight)){
   const now=performance.now();
   if(!sample)sample=now;
   frames++;
-  if(now-sample>1400){
-   if(frames*1000/(now-sample)<24){
-    lightweight=true;R.setPixelRatio(.75);R.shadowMap.enabled=false;size()
-   }
-   frames=sample=0
+  if(now-sample>1200){
+   const fps=(frames-1)*1000/(now-sample);
+   if(!qualityChecked&&fps>44)quality(false);
+   else if(!lightweight&&fps<24)quality(true);
+   qualityChecked=true;frames=sample=0
   }
  }
  if(lightweight)R.render(S,cam);else comp.render()
