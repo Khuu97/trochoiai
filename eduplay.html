@@ -1860,7 +1860,8 @@ async function play(g){
 }
 function ask(g,q,t){
   return new Promise(resolve=>{
-    const opts=shuffle(q.o.map((x,i)=>({x,c:i===q.a})));
+    const choices=q.o.map((x,i)=>({x,c:i===q.a}));
+    const opts=q.fixed?choices:shuffle(choices);
     const ov=$('#overlay');ov.textContent='';
     const box=el('div','qbox');
     const qh=el('div','qh');const who=el('span');const dot=el('span','dot');dot.style.background=t.color;who.append(dot,document.createTextNode(t.name+(t.hero?' · '+t.hero:'')+(t.bot?' (BOT)':'')));
