@@ -417,9 +417,13 @@ list(sets.some(x=>x.id===lastSet)?lastSet:'mau');
 <script type="module">
 const load=document.getElementById('load');
 try{
-const THREE=await import('three');
-const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
-window.createImageBitmap=undefined; // ảnh trong mô hình nạp qua <img>
+const [THREE,{createHero},{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all([
+ import('three'),import('./heroes.js'),import('three/addons/postprocessing/EffectComposer.js'),
+ import('three/addons/postprocessing/RenderPass.js'),import('three/addons/postprocessing/UnrealBloomPass.js'),
+ import('three/addons/postprocessing/OutputPass.js')
+]);
+
+
 const box=document.getElementById('stage'),R=new THREE.WebGLRenderer({antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;box.append(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color('#211845');S.fog=new THREE.Fog('#211845',14,32);
@@ -577,60 +581,23 @@ function selectWorld(){
 }
 
 // nhân vật
-const {EffectComposer}=await import('three/addons/postprocessing/EffectComposer.js');
-const {RenderPass}=await import('three/addons/postprocessing/RenderPass.js');
-const {UnrealBloomPass}=await import('three/addons/postprocessing/UnrealBloomPass.js');
-const {OutputPass}=await import('three/addons/postprocessing/OutputPass.js');
+
+
+
+
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.4,.94);comp.addPass(bloom);comp.addPass(new OutputPass());
-const loader=new GLTFLoader(),HOME=[-2.2,2.2],cache={};
+const HOME=[-2.2,2.2];
 const KIT={Knight:{atk:'1H_Melee_Attack_Chop',fx:'#6fd3ff'},Barbarian:{atk:'2H_Melee_Attack_Chop',fx:'#ff9a2e'},Rogue_Hooded:{atk:'1H_Ranged_Shoot',fx:'#a8ff4d',far:true},Mage:{atk:'Spellcast_Shoot',fx:'#c46bff',far:true}};
-const file=n=>cache[n]||(cache[n]=fetch('m/'+n+'.txt').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).then(t=>Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0)).buffer));
 let actors=[],tweens=[],parts=[],queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0,zoomT=0;
-function play(a,n,once,hold){const c=a.clips[n];if(!c)return 0;const act=a.mix.clipAction(c);act.reset();act.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);act.clampWhenFinished=!!once;
- if(a.cur&&a.cur!==act)a.cur.fadeOut(.12);act.fadeIn(.12).play();a.cur=act;a.after=once&&!hold?c.duration:0;return c.duration}
-// Remap only the fabric colours of the KayKit atlas, once per hero.
-const fabrics=new Map();
-function costume(map,n){
- if(fabrics.has(n))return fabrics.get(n);
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
- canvas.width=map.image.width;canvas.height=map.image.height;
- ctx.drawImage(map.image,0,0);
- const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
- for(let i=0;i<d.length;i+=4){
-  const r=d[i],g=d[i+1],b=d[i+2];
-  if(n==='Knight'&&r>g*1.6&&b>g*.88&&b<r*.6)d.set([r*.15,r*.54,Math.min(255,r*1.3)],i);
-  if(n==='Mage'&&b>r*1.25&&b>g*1.2)d.set([Math.min(255,b*1.65),b*.22,b*.46],i);
-  if(n==='Rogue_Hooded'&&g>r*1.6&&g>b)d.set([g*.46,Math.min(255,g*1.4),g*.48],i);
-  if(n==='Barbarian'&&b>r*1.25&&b>g)d.set([Math.min(255,b*1.65),b*.65,b*.17],i);
- }
- ctx.putImageData(pixels,0,0);
- const tex=map.clone();tex.source=new THREE.Source(canvas);tex.needsUpdate=true;
- fabrics.set(n,tex);return tex
+function play(a,name,once,hold){
+ const duration=a.rig.play(name);a.after=once&&!hold?duration:0;return duration
 }
-async function make(p,n){const g=await loader.parseAsync((await file(n)).slice(0),'');const o=g.scene;
- o.position.set(HOME[p],0,0);o.rotation.y=p?-Math.PI/2:Math.PI/2;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;m.material=m.material.clone();if(m.material.map)m.material.map=costume(m.material.map,n)}});
- const head=o.getObjectByName('head');
- if(head){
-  const crown=new THREE.Group();
-  const jewel=(geometry,color,x,y,z)=>{
-   const mesh=new THREE.Mesh(geometry,mat(color));mesh.position.set(x,y,z);crown.add(mesh);return mesh
-  };
-  const gold='#ffca57';
-  if(n==='Knight'){
-   for(let j=0;j<5;j++)jewel(new THREE.OctahedronGeometry(.14),'#287fff',0,1.12+.09*Math.sin(j*.75),-.14*j).scale.set(.72,1.65,1.5);
-  }else if(n==='Mage'){
-   for(let j=0;j<5;j++){
-    const angle=j*2*Math.PI/5;
-    jewel(new THREE.ConeGeometry(.07,.16,4),gold,.07*Math.sin(angle),.72+.07*Math.cos(angle),.48).rotation.z=-angle
-   }
-  }else{
-   const sign=jewel(new THREE.OctahedronGeometry(.125),gold,0,.54,.44);
-   sign.scale.set(.8,1.4,.45)
-  }
-  head.add(crown)
- }
- const a={o,n,kit:KIT[n],mix:new THREE.AnimationMixer(o),clips:Object.fromEntries(g.animations.map(c=>[c.name,c])),dead:false};play(a,'Idle');return a}
+function make(p,n){
+ const rig=createHero(n),o=rig.root;
+ o.position.set(HOME[p],0,0);o.rotation.y=p?-1.16:1.16;
+ return {o,n,kit:KIT[n],rig,dead:false,after:0}
+}
 const tween=(dur,fn,done)=>tweens.push({t:0,dur,fn,done,g:gen});
 const wait=(d,f)=>tween(d,()=>{},f);
 // hiệu ứng
@@ -732,7 +699,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
    tween(u?.25:.32,k=>{a.o.position.x=HOME[i]+(near-HOME[i])*k*k*(3-2*k);a.o.position.y=u&&!motion.matches?4*k*(1-k)*1.25:0;
      if(Math.random()<.6)fxm(new THREE.IcosahedronGeometry(.09,0),u?c:'#e8d9a8',a.o.position.x,.15+a.o.position.y,Math.random()*.4-.2,.35,(m,q)=>{m.material.opacity=.7*(1-q);m.scale.setScalar(1+q)},u?2:.6)},()=>{
     const d=play(a,a.kit.atk,true,true);wait(d*.4,()=>{slash(near+dir*.6,c,dir,u);if(u){slash(near+dir*.6,'#ffffff',-dir,true);if(a.n==='Knight')circle(HOME[i],'#ffe27a',1.5)}
-     hit();wait(d*.4,()=>{a.o.rotation.y=-dir*Math.PI/2;play(a,'Running_A');tween(.3,k=>a.o.position.x=near+(HOME[i]-near)*k*k*(3-2*k),()=>{a.o.rotation.y=dir*Math.PI/2;back()})})})})};
+     hit();wait(d*.4,()=>{a.o.rotation.y=-dir*Math.PI/2;play(a,'Running_A');tween(.3,k=>a.o.position.x=near+(HOME[i]-near)*k*k*(3-2*k),()=>{a.o.rotation.y=dir*1.16;back()})})})})};
  if(u){herald(a.n,HOME[i],tx,c);const b=document.getElementById('banner');b.textContent=info.name+'!';b.classList.remove('on');void b.offsetWidth;b.classList.add('on');if(!motion.matches&&!lightweight)charge(HOME[i],c);circle(HOME[i],c,1.2);zoomT=motion.matches?0:1;window.sfx&&sfx(false);wait(.7,()=>{zoomT=0;go()})}else go()}
 function pump(){if(busy||!queue.length)return;busy=true;perform(queue.shift(),()=>{busy=false;pump()})}
 function attack(i,info,land){queue.push({i,info,land});pump()}
@@ -750,10 +717,10 @@ function view(v){mode=v;frames=sample=0;requestAnimationFrame(size)}
 addEventListener('resize',size);new ResizeObserver(size).observe(document.getElementById('panels'));size();
 // ảnh chân dung cho thẻ chọn
 let preview;
-async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(384,384);
- const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,50);c.position.set(1.6,2,5.6);c.lookAt(0,1.25,0);
+async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(256,256);
+ const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,50);c.position.set(1.6,1.9,5.35);c.lookAt(0,1.25,0);
  sc.add(new THREE.HemisphereLight('#ffffff','#667766',2.4));const l=new THREE.DirectionalLight('#ffffff',1.6);l.position.set(3,5,4);sc.add(l);
- const models=new Map();for(const n in KIT){const a=await make(0,n);models.set(n,a);a.o.position.set(0,0,0);a.o.rotation.y=.35;a.mix.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL();
+ const models=new Map();for(const n in KIT){const a=make(0,n);models.set(n,a);a.o.position.set(0,0,0);a.o.rotation.y=.52;a.rig.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL('image/webp',.88);
   document.querySelectorAll(`.card[data-k="${n}"] img`).forEach(e=>e.src=url);sc.remove(a.o)}
  const ctx=[0,1].map(i=>document.getElementById('preview'+i).getContext('2d'));
  let last=-1,previous='';
@@ -763,28 +730,34 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
   const dt=Math.min(.1,(now-last)/1000);last=now;previous=key;
   for(const n of new Set(pickC)){
    const a=models.get(n);
-   a.mix.update(motion.matches?0:dt);
-   a.o.rotation.y=.75+(motion.matches?0:.19*Math.sin(now*.001));
+   a.rig.update(motion.matches?0:dt);
+   a.o.rotation.y=.67+(motion.matches?0:.19*Math.sin(now*.001));
    sc.add(a.o);r.render(sc,c);sc.remove(a.o);
    ctx.forEach((context,i)=>{
     if(pickC[i]!==n)return;
     context.clearRect(0,0,384,384);
-    context.drawImage(r.domElement,0,0)
+    context.drawImage(r.domElement,0,0,context.canvas.width,context.canvas.height)
    })
   }
  }}
 const clock=new THREE.Clock();
-let sample=0,frames=0,lightweight=false;
+let sample=0,frames=0,lightweight=true,qualityChecked=false;
+function quality(lite){
+ lightweight=lite;
+ R.setPixelRatio(lite?.75:Math.min(devicePixelRatio,1.5));
+ R.shadowMap.enabled=!lite;size()
+}
+quality(true);
 function renderArena(){
- if(!lightweight&&mode==='game'){
+ if(mode==='game'&&(!qualityChecked||!lightweight)){
   const now=performance.now();
   if(!sample)sample=now;
   frames++;
-  if(now-sample>1400){
-   if(frames*1000/(now-sample)<24){
-    lightweight=true;R.setPixelRatio(.75);R.shadowMap.enabled=false;size()
-   }
-   frames=sample=0
+  if(now-sample>1200){
+   const fps=(frames-1)*1000/(now-sample);
+   if(!qualityChecked&&fps>44)quality(false);
+   else if(!lightweight&&fps<24)quality(true);
+   qualityChecked=true;frames=sample=0
   }
  }
  if(lightweight)R.render(S,cam);else comp.render()
@@ -793,7 +766,7 @@ R.setAnimationLoop(()=>{if(mode==='home'&&!busy){preview?.(performance.now());cl
  const seconds=clock.elapsedTime;
  flames.forEach((m,i)=>{m.scale.y=1.85+(motion.matches?0:.36*Math.sin(seconds*11+i*5));m.rotation.z=.2*(i%3-1)});
  const real=dt;if(slow>0){slow-=real;dt*=.25}
- actors.forEach(a=>{a.mix.update(dt);if(a.after>0&&(a.after-=dt)<=0)play(a,'Idle')});
+ actors.forEach(a=>{a.rig.update(dt);if(a.after>0&&(a.after-=dt)<=0)play(a,'Idle')});
  for(const t of [...tweens]){if(t.g!==gen||!tweens.includes(t))continue;t.t+=dt;const k=Math.min(1,t.t/t.dur);t.fn(k);if(k===1){tweens.splice(tweens.indexOf(t),1);t.done&&t.done()}}
  parts=parts.filter(p=>{p.t+=dt;const k=Math.min(1,p.t/p.life);p.upd(p.m,k,dt);if(k<1)return true;S.remove(p.m);p.m.geometry.dispose();p.m.material.dispose();return false});
  shake=Math.max(0,shake-real);zoom+=(zoomT-zoom)*Math.min(1,real*6);
@@ -803,8 +776,9 @@ R.setAnimationLoop(()=>{if(mode==='home'&&!busy){preview?.(performance.now());cl
  cam.position.set(Math.sin(angle)*d+Math.sin(shake*90)*shake*.38,d*.085+Math.cos(shake*70)*shake*.25,Math.cos(angle)*d);
  cam.lookAt(sweep*.32,1.05,0);renderArena()});
 window.G={setup,attack,view,ready:()=>actors.length===2,busy:()=>busy||queue.length>0};
-await Promise.all(Object.keys(KIT).map(file));await portraits();
-load.textContent='';if(!actors.length)await setup(pickC[0],pickC[1]);
+await setup(...pickC);load.textContent='';
+await portraits();
+
 }catch(e){console.error(e);load.textContent='Không tải được phần 3D (cần mạng và trình duyệt hỗ trợ). Vẫn chơi được phần câu hỏi.'}
 </script>
 <style>
@@ -925,6 +899,8 @@ header h1{color:#ffe1a1;letter-spacing:.05em}
 .team figure:before{inset:auto 8% 1.65em;height:9%}
 .team figcaption{position:relative;background:#10192e;border:1px solid #c6a46e;border-radius:12px}
 .team canvas{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--accent) 35%,transparent))}
+.team figure:before{inset:auto 8% 1.65em;height:9%}
+.team figcaption{position:relative;background:#10192e;border:1px solid #c6a46e;border-radius:12px}
 </style>
 </body>
 </html>
