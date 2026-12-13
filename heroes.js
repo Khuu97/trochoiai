@@ -10,8 +10,8 @@ const styles={
 };
 const gold='#ffc353',ink='#261932',skin='#ffbb83',ivory='#fff0c8';
 const templates=new Map();
-function build(id){
- const [cloth,light,dark]=styles[id],knight=id==='Knight',mage=id==='Mage',rogue=id==='Rogue_Hooded';
+function build(id,outfit,hue){
+ const [cloth,light,dark]=styles[hue]||styles[id],knight=id==='Knight',mage=id==='Mage',rogue=id==='Rogue_Hooded';
  const root=new T.Group();
  function joint(parent,name,x,y,z){
   const g=new T.Group();g.name=name;parent.add(g);g.position.set(x,y,z);return g
@@ -95,6 +95,34 @@ function build(id){
   }
   gem(head,gold,0,.23,.506,.082,.105,.042)
  }
+ // Embroidered mantle, belt studs and class-specific details.
+ for(const side of [-1,1]){
+  gem(body,gold,side*.22,.14,.245,.038,.047,.035);
+  box(cape,gold,side*.37,-.56,-.226,.043,.72,.048,side*.25);
+  if(knight)box(head,ink,side*.235,.428,.414,.037,.18,.078,-side*.1);
+  if(mage)gem(head,ivory,side*.54,.303,.24,.045,.07,.045);
+  if(rogue)box(head,gold,side*.296,.267,.452,.23,.025,.024,-side*.43);
+  if(id==='Barbarian')gem(head,gold,side*.31,.21,.415,.043,.06,.042)
+ }
+ if(outfit==='royal'){
+  for(const side of [-1,1]){
+   const shoulder=body.getObjectByName('arm'+side);
+   tube(shoulder,gold,0,.035,0,.152,.245,.14);
+   gem(shoulder,light,0,.058,.197,.08,.093,.052);
+   box(body,gold,side*.168,.474,.278,.055,.46,.043,-side*.54)
+  }
+  for(let i=-2;i<=2;i++)gem(cape,gold,i*.18,-.94,-.16,.084,.151,.046);
+ }else if(outfit==='frost'){
+  tube(body,'#c6f8ff',0,.78,0,.406,.49,.162,.9);
+  for(let j=0;j<12;j++){
+   const a=j*Math.PI/6;
+   gem(body,j%2?'#8ceaff':'#f2ffff',.44*Math.sin(a),.687,.38*Math.cos(a),.102,.177,.09)
+  }
+  for(const side of [-1,1]){
+   const cuff=body.getObjectByName('arm'+side);
+   tube(cuff,'#9cefff',0,-.437,0,.17,.16,.106)
+  }
+ }
  const hand=body.getObjectByName('arm-1');
  if(knight){
   const crest=joint(hand,'crest',-.075,-.43,.19);
@@ -138,9 +166,10 @@ function build(id){
  });
  return root
 }
-export function createHero(id){
- if(!templates.has(id))templates.set(id,build(id));
- const root=templates.get(id).clone();
+export function createHero(id,outfit="classic",hue="auto"){
+ const key=[id,outfit,hue].join("/");
+ if(!templates.has(key))templates.set(key,build(id,outfit,hue));
+ const root=templates.get(key).clone();
  root.traverse(m=>{if(m.isMesh)m.material=m.material.clone()});
  const node=n=>root.getObjectByName(n),body=node('body'),head=node('face'),cape=node('cape');
  const arms=[node('arm-1'),node('arm1')],legs=[node('leg-1'),node('leg1')];

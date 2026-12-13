@@ -211,6 +211,23 @@ function info(p){const h=HERO[pickC[p]];[...$('k'+p).children].forEach(b=>b.setA
  const row=(n,v,max,t)=>`<div class="stat"><span>${n}</span><div><i style="width:${v/max*100}%"></i></div><b>${t}</b></div>`;
  $('i'+p).innerHTML=row('Máu',h.hp,120,h.hp)+row('Công',h.cong,14,h.cong)+row('Thủ',h.thu,20,h.thu+'%')+`<p>${h.mo}</p><p>✨ <b>${h.chieu}:</b> ${h.um}.</p>`}
 info(0);info(1);
+const looks=[0,1].map(i=>{
+ const panel=document.createElement('div');
+ panel.className='wardrobe';
+ panel.innerHTML='<label>Trang phục <select><option value="classic">Cổ điển</option><option value="royal">Hoàng gia</option><option value="frost">Băng tuyết</option></select></label><label>Màu <select><option value="auto">Gốc</option><option value="Knight">Xanh dương</option><option value="Mage">Đỏ</option><option value="Rogue_Hooded">Xanh lá</option><option value="Barbarian">Cam</option></select></label>';
+ $('k'+i).after(panel);
+ const controls=[...panel.querySelectorAll('select')];
+ controls.forEach((el,j)=>{
+  const key='tcai_duel_look_'+i+'_'+j;
+  el.setAttribute('aria-label',(j?'Màu':'Trang phục')+(i?' đội Đỏ':' đội Xanh'));
+  try{
+   const saved=localStorage.getItem(key);
+   if([...el.options].some(o=>o.value===saved))el.value=saved
+  }catch{}
+  el.onchange=()=>{try{localStorage.setItem(key,el.value)}catch{}}
+ });
+ return ()=>controls.map(el=>el.value)
+});
 
 function bar(p){const t=team[p],el=$('b'+p),h=HERO[t.k],v=Math.max(0,t.shown);
  el.querySelector('span').textContent=`${t.name} · ${h.ten} · ${v}/${h.hp}${t.shield?' 🛡️':''}`;el.querySelector('.hp i').style.width=v/h.hp*100+'%';
@@ -593,8 +610,8 @@ let actors=[],tweens=[],parts=[],queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0
 function play(a,name,once,hold){
  const duration=a.rig.play(name);a.after=once&&!hold?duration:0;return duration
 }
-function make(p,n){
- const rig=createHero(n),o=rig.root;
+function make(p,n,look=looks[p]()){
+ const rig=createHero(n,...look),o=rig.root;
  o.position.set(HOME[p],0,0);o.rotation.y=p?-1.16:1.16;
  return {o,n,kit:KIT[n],rig,dead:false,after:0}
 }
@@ -720,21 +737,27 @@ let preview;
 async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(256,256);
  const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,50);c.position.set(1.6,1.9,5.35);c.lookAt(0,1.25,0);
  sc.add(new THREE.HemisphereLight('#ffffff','#667766',2.4));const l=new THREE.DirectionalLight('#ffffff',1.6);l.position.set(3,5,4);sc.add(l);
- const models=new Map();for(const n in KIT){const a=make(0,n);models.set(n,a);a.o.position.set(0,0,0);a.o.rotation.y=.52;a.rig.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL('image/webp',.88);
+ const models=new Map();for(const n in KIT){const a=make(0,n,[]);models.set(n+"/classic/auto",a);a.o.position.set(0,0,0);a.o.rotation.y=.52;a.rig.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL('image/webp',.88);
   document.querySelectorAll(`.card[data-k="${n}"] img`).forEach(e=>e.src=url);sc.remove(a.o)}
  const ctx=[0,1].map(i=>document.getElementById('preview'+i).getContext('2d'));
  let last=-1,previous='';
  preview=now=>{
-  const key=pickC.join('/');
+  const keys=pickC.map((n,i)=>[n,...looks[i]()].join('/'));
+  const key=keys.join('|');
   if(key===previous&&(motion.matches||now-last<50))return;
   const dt=Math.min(.1,(now-last)/1000);last=now;previous=key;
-  for(const n of new Set(pickC)){
-   const a=models.get(n);
+  for(const variant of new Set(keys)){
+   if(!models.has(variant)){
+    const [n,...look]=variant.split('/');
+    const actor=make(0,n,look);
+    actor.o.position.set(0,0,0);models.set(variant,actor)
+   }
+   const a=models.get(variant);
    a.rig.update(motion.matches?0:dt);
    a.o.rotation.y=.67+(motion.matches?0:.19*Math.sin(now*.001));
    sc.add(a.o);r.render(sc,c);sc.remove(a.o);
    ctx.forEach((context,i)=>{
-    if(pickC[i]!==n)return;
+    if(keys[i]!==variant)return;
     context.clearRect(0,0,384,384);
     context.drawImage(r.domElement,0,0,context.canvas.width,context.canvas.height)
    })
@@ -901,6 +924,10 @@ header h1{color:#ffe1a1;letter-spacing:.05em}
 .team canvas{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--accent) 35%,transparent))}
 .team figure:before{inset:auto 8% 1.65em;height:9%}
 .team figcaption{position:relative;background:#10192e;border:1px solid #c6a46e;border-radius:12px}
+.wardrobe{grid-column:1/-1;grid-row:4;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:15px;font-weight:700}
+.wardrobe select{font:inherit;padding:5px 7px;background:#0c172b;color:#ffe6b0;border:1px solid #ab9266;border-radius:8px}
+.wardrobe select:focus-visible{outline:2px solid var(--accent)}
+@media(min-width:1051px) and (max-height:710px){.team canvas{max-width:22vh}.team .card img{height:8vh}}
 </style>
 </body>
 </html>
