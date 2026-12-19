@@ -36,5 +36,8 @@ Chỉ số đã cân bằng bằng mô phỏng (tỉ lệ thắng mỗi nhân v�
 - Mỗi model nạp xong phải `clone()` vật liệu (code đã làm) để đổi màu hiệu ứng không ảnh hưởng nhân vật khác.
 - Máy lớp học yếu: giữ model nhẹ, tránh thêm quá nhiều đèn/bóng đổ.
 
-## Phong cách vẽ hiện tại (heroes.js, 12/2026)
-Bốn nhân vật dựng trực tiếp bằng Three.js trong `heroes.js` theo kiểu hoạt hình: khối bo tròn (`rbox`), tô màu 3 sắc độ (`MeshToonMaterial` + `toneMap`), ánh viền (`rim`) và viền mực đen (`outline`). Mắt to có hai đốm sáng, má hồng. Vũ khí cầm tay phải (`weapon`): Hiệp sĩ kiếm + khiên, Chiến binh rìu lớn, Cung thủ cung + ống tên (`bow`, `quiver`), Pháp sư gậy phép có cầu sáng (`orb`, `aura`). Muốn đổi kích cỡ vũ khí thì sửa trong khối "Weapons".
+## Phong cách vẽ hiện tại (heroes.js, 19/12/2026 – theo ảnh bìa)
+Bốn nhân vật dựng trực tiếp bằng Three.js trong `heroes.js`: dáng người lớn (`HIP` = độ cao hông), khối góc cạnh (flatShading), viền mực mảnh (`outline`), ánh viền (`rim`). Chi tiết phát sáng dùng `shine()` (vật liệu sáng để bloom bắt): khe mắt mũ Hiệp sĩ, lưỡi kiếm, lưỡi rìu, dây cung, mắt và pha lê Pháp sư. Hiệp sĩ có khiên hình sư tử (`lionShape`), Pháp sư có vòng phép xoay quanh đầu gậy (`aura`).
+
+## Sân "Đấu trường" (dau-tri.html, hàm `colosseum`)
+Hai tầng vòm đá, tầng mái, cờ đỏ nguyệt quế, lư lửa, tàn lửa bay, sao và trăng. Các khối cùng màu được gộp thành một lưới cho máy yếu. Nút "Góc nhìn" đổi giữa Ngang (rộng, thấy khán đài) và Trên cao; lựa chọn lưu ở `tcai_duel_view`.
