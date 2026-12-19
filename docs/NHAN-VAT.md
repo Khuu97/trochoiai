@@ -41,3 +41,6 @@ Bốn nhân vật dựng trực tiếp bằng Three.js trong `heroes.js`: dáng 
 
 ## Sân "Đấu trường" (dau-tri.html, hàm `colosseum`)
 Hai tầng vòm đá, tầng mái, cờ đỏ nguyệt quế, lư lửa, tàn lửa bay, sao và trăng. Các khối cùng màu được gộp thành một lưới cho máy yếu. Nút "Góc nhìn" đổi giữa Ngang (rộng, thấy khán đài) và Trên cao; lựa chọn lưu ở `tcai_duel_view`.
+
+## Chuyển động mềm (heroes.js, `settle`)
+Mỗi khớp (thân, đầu, áo choàng, tay, chân) đuổi theo tư thế mục tiêu bằng lò xo giảm chấn nên đổi động tác không bị "bật" mà có đà và nảy nhẹ; áo choàng lò xo yếu hơn nên bay trễ theo thân. Đứng yên có thở, đổi trọng tâm, đầu nghiêng nhẹ. Muốn cứng hay mềm hơn thì đổi hai số `k` (độ cứng) và `c` (giảm chấn) trong mảng `springs`. Trong trận: thời gian chạy tỉ lệ với quãng đường, xoay người có làm mượt, camera trôi rất nhẹ.
