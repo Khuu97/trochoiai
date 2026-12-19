@@ -35,3 +35,6 @@ Chỉ số đã cân bằng bằng mô phỏng (tỉ lệ thắng mỗi nhân v�
 - Three.js phải đúng bản 0.160 (importmap ở đầu dau-tri.html); EduPlay dùng r128 riêng, không trộn.
 - Mỗi model nạp xong phải `clone()` vật liệu (code đã làm) để đổi màu hiệu ứng không ảnh hưởng nhân vật khác.
 - Máy lớp học yếu: giữ model nhẹ, tránh thêm quá nhiều đèn/bóng đổ.
+
+## Phong cách vẽ hiện tại (heroes.js, 12/2026)
+Bốn nhân vật dựng trực tiếp bằng Three.js trong `heroes.js` theo kiểu hoạt hình: khối bo tròn (`rbox`), tô màu 3 sắc độ (`MeshToonMaterial` + `toneMap`), ánh viền (`rim`) và viền mực đen (`outline`). Mắt to có hai đốm sáng, má hồng. Vũ khí cầm tay phải (`weapon`): Hiệp sĩ kiếm + khiên, Chiến binh rìu lớn, Cung thủ cung + ống tên (`bow`, `quiver`), Pháp sư gậy phép có cầu sáng (`orb`, `aura`). Muốn đổi kích cỡ vũ khí thì sửa trong khối "Weapons".
