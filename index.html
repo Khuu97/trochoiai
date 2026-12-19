@@ -29,6 +29,11 @@ nav a[aria-current=page]{background:rgba(255,255,255,.14);color:#fff}
 .pill b{color:var(--gold)}
 #back{font-weight:800;border:0;border-radius:999px;padding:.5em 1.1em;background:var(--gold);color:#2a1d00}
 @media(max-width:640px){.logo b{display:none}.pill{max-width:100%;order:9;margin-left:0}}
+/* Đang chơi game: thanh đầu trang gọn lại để nhường chỗ cho sân đấu */
+.ingame header{padding-top:3px;padding-bottom:3px;gap:8px;flex-wrap:nowrap}
+.ingame .logo img{width:34px}.ingame .logo{font-size:18px}
+.ingame .pill{font-size:13px;padding:.25em .8em}.ingame #back{padding:.3em .9em;font-size:.85rem}
+.ingame #full{padding:.2em}
 </style>
 <header>
 <a class="logo" href="#menu" aria-label="Trò chơi AI"><img src="art/logo.svg" alt=""><b>Trò chơi AI</b></a>
@@ -272,7 +277,7 @@ $('edsave').onclick=()=>{const r=preview();if(r.q.length<5){$('edmsg').textConte
 const back=$('back'),tabs=$('tabs');
 function route(){let h=location.hash.slice(1);if(h==='bank')h='kho-de';
  const src=h==='dau-tri'?'dau-tri.html':h.startsWith('g-')?'eduplay.html#'+h:null;
- $('guide').close();$('sound').hidden=!!src; document.querySelector('iframe')?.remove();$('ed').hidden=true;
+ document.body.classList.toggle('ingame',!!src);$('guide').close();$('sound').hidden=!!src; document.querySelector('iframe')?.remove();$('ed').hidden=true;
  $('menu').hidden=!!src||h==='kho-de';$('kho').hidden=h!=='kho-de';back.hidden=!src;tabs.hidden=!!src; if(!src&&h!=='kho-de')$('menu').scrollTop=0;
  tabs.querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.t===(h==='kho-de'?'kho-de':'menu')));
  tabs.querySelectorAll('a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));

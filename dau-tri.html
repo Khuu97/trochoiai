@@ -1005,9 +1005,16 @@ async function setup(x,y){selectWorld();const g=++gen;clear();actors.forEach(a=>
 let mode=document.body.classList.contains('play')?'game':'home';
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h);comp.setSize(w,h);cam.aspect=w/h;
  const dist=Math.max(25,24/cam.aspect);cam.userData={dist};
- const q=mode==='game'?document.getElementById('panels').offsetHeight:0;
- cam.setViewOffset(w,h,0,q?Math.max(0,h/2-(h-q)*.64):0,w,h);cam.updateProjectionMatrix()}
+ // Căn sân đấu vào đúng dải trống giữa thanh máu và khung câu hỏi.
+ let y=0;
+ if(mode==='game'){
+  const top=document.querySelector('.bars').getBoundingClientRect().bottom,bottom=document.getElementById('panels').getBoundingClientRect().top;
+  if(bottom>top+80)y=h/2-(top+bottom)/2;
+  document.documentElement.style.setProperty('--hb',(top+6)+'px')
+ }
+ cam.setViewOffset(w,h,0,y,w,h);cam.updateProjectionMatrix()}
 new ResizeObserver(()=>{if(mode==='game')size()}).observe(document.getElementById('panels'));
+new ResizeObserver(()=>{if(mode==='game')size()}).observe(document.querySelector('.bars'));
 function view(v){mode=v;frames=sample=0;requestAnimationFrame(size)}
 addEventListener('resize',size);new ResizeObserver(size).observe(document.getElementById('panels'));size();
 // ảnh chân dung cho thẻ chọn
@@ -1234,6 +1241,23 @@ header h1{color:#ffe1a1;letter-spacing:.05em}
 #review details{background:#101a33;padding:14px;border-radius:12px;border:1px solid #475573;color:white}
 #review summary{font-weight:700;cursor:pointer}#review b{color:#7bfac5}
 @media(max-width:620px){#score{font-size:13px;gap:5px}#end .go{font-size:15px}}
+
+/* Chế độ chơi: nhường tối đa chỗ cho sân đấu (cỡ chữ tính theo chiều cao để màn rộng không phình khung) */
+body.play header{position:fixed;top:var(--hb,64px);right:6px;left:auto;width:auto;height:auto;padding:0;background:none;border:0;z-index:5}
+body.play header h1{display:none}
+body.play header>div{display:flex;gap:4px}
+body.play header button{font-size:clamp(.7rem,1.7vh,.85rem);padding:.28em .6em;background:#0b1026d9;backdrop-filter:blur(4px)}
+body.play #game{height:100vh;height:100dvh;padding-top:6px;padding-bottom:6px}
+body.play .bar{padding:3px 12px;font-size:clamp(.8rem,2vh,1rem)}
+body.play .hp{height:11px;margin:3px 0}
+body.play .combo{font-size:clamp(.72rem,1.7vh,.85rem);min-height:1.1em;line-height:1.1}
+body.play #time{font-size:clamp(1.1rem,3.2vh,1.5rem);padding:3px 12px}
+body.play .panels{margin-top:0;gap:1.2vw}
+body.play .panel{padding:6px 10px;gap:4px}
+body.play .qt{font-size:clamp(.95rem,2.6vh,1.4rem);min-height:2.25em;max-height:16vh}
+body.play .opts{gap:4px;max-height:24vh}
+body.play .opts button{font-size:clamp(.85rem,2.1vh,1.1rem);min-height:clamp(32px,5.2vh,44px);padding:.2em .6em;line-height:1.25}
+body.play .fb{font-size:clamp(.74rem,1.8vh,.95rem);min-height:1.5em;line-height:1.25}
 </style>
 </body>
 </html>
