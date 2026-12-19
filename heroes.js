@@ -274,7 +274,7 @@ export function createHero(id,outfit="classic",hue="auto"){
  // Wind-up, contact at 40% of the existing clip, then recovery.
  const pulse=(t,start,peak,end)=>t<=start||t>=end?0:
   Math.sin(Math.PI*.5*(t<peak?(t-start)/(peak-start):(end-t)/(end-peak)))**2;
- function update(dt){
+ function raw(dt){
   time+=dt;if(star)star.rotation.z=.24*Math.sin(time*2);if(orb){orb.rotation.y=time*2.2;orb.rotation.x=.3*Math.sin(time*1.3)}const t=Math.min(1,time/length),idle=Math.sin(time*3),run=action==='Running_A'?Math.sin(time*19):0;
   const smooth=x=>{const q=Math.max(0,Math.min(1,x));return q*q*(3-2*q)};
   const down=smooth(t/.34),recover=1-smooth((t-.56)/.44);
@@ -295,9 +295,16 @@ export function createHero(id,outfit="classic",hue="auto"){
   body.rotation.x+=heavy?.38*strike-.3*wind:mage?-.23*strike:.12*strike;
   cape.rotation.x=.22+.13*Math.abs(run)+.085*idle+.48*strike;
   head.rotation.x=.045*idle-.16*attack+.42*kneel+.17*fall;
+  // Sống động khi đứng yên: thở, đổi trọng tâm, đầu nghiêng nhẹ.
+  const calm=(action==='Idle'?1:.25)*(reduced.matches?0:1);
+  body.rotation.z=calm*.028*Math.sin(time*1.55);
+  body.position.x=calm*.018*Math.sin(time*1.55+1);
+  head.rotation.z=-calm*.035*Math.sin(time*1.55+.8);
+  head.rotation.y+=calm*.07*Math.sin(time*.9);
+  body.scale.y=1+calm*.012*Math.sin(time*2.7);
   arms.forEach((a,i)=>{
    const s=i?1:-1;a.rotation.z=s*(.2+.05*idle+cheer*2.1+hit*.61);
-   a.rotation.x=-.45+s*run*.8-attack*(i?1.72:1.04)-cheer*.44;
+   a.rotation.x=-.45+s*run*.8-attack*(i?1.72:1.04)-cheer*.44+calm*.05*Math.sin(time*2.3+i*1.7);
    if(active){
     if(mage){a.rotation.z+=s*1.25*wind;a.rotation.x=-.45-1.37*strike-.64*wind}
     else if(archer){a.rotation.x=-.45-(i?.48:1.14)*wind-1.18*strike;a.rotation.y=s*.37*wind}
@@ -309,5 +316,17 @@ export function createHero(id,outfit="classic",hue="auto"){
    legs[i].rotation.x=-s*(.14+run*.86+.28*wind+.18*strike)+fall*.23+kneel*(i?.38:-1.72)
   })
  }
- update(0);return {root,play,update}
+ // Lò xo giảm chấn: khớp đuổi theo tư thế mục tiêu, có đà và nảy nhẹ (không bật tức thì).
+ const springs=[[body,560,30],[head,300,21],[cape,120,9],[arms[0],620,31],[arms[1],620,31],[legs[0],700,34],[legs[1],700,34]].map(([j,k,c])=>({j,k,c,p:new Float32Array(9),v:new Float32Array(9),on:false}));
+ function settle(dt){
+  const snap=dt>.25||reduced.matches,n=snap?1:Math.max(1,Math.ceil(dt/.01)),h=snap?0:dt/n;
+  for(const sp of springs){
+   const j=sp.j,t=[j.position.x,j.position.y,j.position.z,j.rotation.x,j.rotation.y,j.rotation.z,j.scale.x,j.scale.y,j.scale.z];
+   if(snap||!sp.on){sp.p.set(t);sp.v.fill(0);sp.on=true}
+   else for(let r=0;r<n;r++)for(let c=0;c<9;c++){sp.v[c]+=((t[c]-sp.p[c])*sp.k-sp.v[c]*sp.c)*h;sp.p[c]+=sp.v[c]*h}
+   j.position.set(sp.p[0],sp.p[1],sp.p[2]);j.rotation.set(sp.p[3],sp.p[4],sp.p[5]);j.scale.set(sp.p[6],sp.p[7],sp.p[8])
+  }
+ }
+ function update(dt){raw(dt);settle(dt)}
+ raw(0);settle(1);return {root,play,update}
 }
