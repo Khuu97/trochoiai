@@ -1,5 +1,11 @@
 # Nhân vật 3D và cách thêm nhân vật mới
 
+## Đội hình Đấu trí hiện tại
+
+Đội Xanh mặc định dùng Pháp sư Thạch Anh (Amethyst), đội Đỏ dùng Hộ Vệ Sư Tử (Lion). Hai đội có thể chọn cùng tướng. Game tải song song ba mô hình qua amethyst.js, lion.js và viking.js. Nếu một tệp tải lỗi, chọn Tải lại hoặc dùng tướng đã tải cho cả hai đội.
+
+Các mục về KayKit và heroes.js dưới đây mô tả các phiên bản trước. Đấu trí đã ngừng nạp heroes.js. Giữ tài nguyên dùng chung cho game khác.
+
 ## Nguồn
 - Bộ **KayKit Character Pack: Adventurers** của Kay Lousberg, giấy phép **CC0** (dùng tự do, kể cả thương mại).
 - Tải: github.com/KayKit-Game-Assets (kho "KayKit-Character-Pack-Adventurers"). Có sẵn các model .glb: Knight, Barbarian, Mage, Rogue, Rogue_Hooded...
@@ -36,7 +42,7 @@ Chỉ số đã cân bằng bằng mô phỏng (tỉ lệ thắng mỗi nhân v�
 - Mỗi model nạp xong phải `clone()` vật liệu (code đã làm) để đổi màu hiệu ứng không ảnh hưởng nhân vật khác.
 - Máy lớp học yếu: giữ model nhẹ, tránh thêm quá nhiều đèn/bóng đổ.
 
-## Phong cách vẽ hiện tại (heroes.js, 19/12/2026 – theo ảnh bìa)
+## Phong cách vẽ trước đây (heroes.js, 19/12/2026 – theo ảnh bìa)
 Bốn nhân vật dựng trực tiếp bằng Three.js trong `heroes.js`: dáng người lớn (`HIP` = độ cao hông), khối góc cạnh (flatShading), viền mực mảnh (`outline`), ánh viền (`rim`). Chi tiết phát sáng dùng `shine()` (vật liệu sáng để bloom bắt): khe mắt mũ Hiệp sĩ, lưỡi kiếm, lưỡi rìu, dây cung, mắt và pha lê Pháp sư. Hiệp sĩ có khiên hình sư tử (`lionShape`), Pháp sư có vòng phép xoay quanh đầu gậy (`aura`).
 
 ## Sân "Đấu trường" (dau-tri.html, hàm `colosseum`)
@@ -53,7 +59,13 @@ Mỗi khớp (thân, đầu, áo choàng, tay, chân) đuổi theo tư thế m�
 - Kiểm thử bằng cách chọn Lion cho cả hai đội, trả lời đúng ba lần liên tiếp ở chế độ Cơ bản, sau đó trả lời sai. Kiểm tra HP đối phương giảm 15 mỗi lượt, đội trả lời sai mất 5 HP. Đổi nhân vật rồi chơi lại.
 
 ## Pháp sư Thạch Anh (Amethyst)
-- Trong Đấu trí, nhân vật này thay Hiệp sĩ. Đội Xanh mặc định chọn Chiến binh để vào trận ngay trong lúc tải các mô hình Meshy. Không xóa tài nguyên Knight của các game khác.
+- Trong Đấu trí, nhân vật này thay Hiệp sĩ. Không xóa tài nguyên Knight của các game khác.
 - Nguồn do thầy cung cấp là Meshy_AI_Amethyst_Arcane_Sorcerer_20261220_animate.glb. Bản amethyst.glb có 34.066 tam giác, giữ Idle, Alert, BeHit_FlyUp, Arise và Dead.
 - amethyst.js điều khiển tay phải khi thi triển phép từ Alert. Nếu thay hoặc đơn giản hóa GLB, xác định lại đỉnh 1226 trên viên đá ở đầu trượng trong tip().
 - Thử chọn cả hai đội, kiểm tra màu áo, đòn thường và Bão Thạch Anh khi đúng ba câu liên tiếp ở chế độ Cơ bản. Mỗi lượt tính sát thương một lần.
+
+## Viking Rìu Chiến (Viking)
+
+- Mô hình do thầy cung cấp trong Meshy_AI_Axe_Bearing_Viking_Warrior_20261220_animate.glb. Bản viking.glb đã giảm lưới và nén ảnh, giữ Idle, Running, Attack, Dead, BeHit_FlyUp và Arise.
+- viking.js giữ chuyển động dọc, sân điều khiển quãng chạy. Đòn Attack chạm mục tiêu ở khoảng 1,1 giây trong clip 2,8 giây trước khi tăng tốc. Hiệu ứng sét chỉ minh họa, sát thương tính một lần khi rìu bổ xuống.
+- Thử chọn Viking cho cả hai đội và đánh đúng ba câu liên tiếp ở chế độ Cơ bản để xem Bổ Rìu Sấm Sét.

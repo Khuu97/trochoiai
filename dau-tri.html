@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Đấu trí 1 VS 1</title>
-<meta name="claude:search" content="Trò chơi đối kháng 1 đấu 1 ôn tập theo môn, tải bộ đề riêng từ Word hoặc Excel, mỗi đội một câu hỏi riêng và chạm độc lập để ra đòn. Nhân vật 3D pháp sư thạch anh, hộ vệ sư tử, chiến binh, cung thủ, pháp sư có chỉ số và tuyệt chiêu, đánh nhau trong đấu trường đá.">
+<meta name="claude:search" content="Trò chơi đối kháng 1 đấu 1 ôn tập theo môn, tải bộ đề riêng từ Word hoặc Excel, mỗi đội một câu hỏi riêng và chạm độc lập để ra đòn. Nhân vật 3D Pháp sư Thạch Anh, Hộ Vệ Sư Tử và Viking Rìu Chiến có chỉ số và tuyệt chiêu, đánh nhau trong đấu trường đá.">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
 <style>
 :root{--do:#A8231C;--kem:#F4EBDB;--giay:#FFF9EE;--vang:#E0A526;--muc:#2B2118;--xanh:#2E7D5B;--lam:#1F5C99}
@@ -33,7 +33,7 @@ header button{font-size:.85rem;padding:.3em .6em}
 .team{border:3px solid var(--lam);border-radius:14px;padding:8px}
 .team.red{border-color:var(--do)}
 .team input{font:inherit;font-weight:700;text-align:center;padding:.3em;border:2px solid var(--muc);border-radius:8px;width:12em;max-width:100%}
-.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .card{padding:4px;display:flex;flex-direction:column;align-items:center;font-size:.9rem;font-weight:700}
 .card img{width:100%;aspect-ratio:1;object-fit:contain;background:radial-gradient(#fff,#cfe6df);border-radius:8px}
 .card[aria-pressed=true]{outline:4px solid var(--vang);background:#fdf0cf}
@@ -153,14 +153,23 @@ const ATTACK=15, PENALTY=ATTACK/3, MAX_HP=120;
 const hero=(ten,chieu)=>({ten,chieu,hp:MAX_HP});
 const HERO={
  Amethyst:hero('Pháp sư Thạch Anh','Bão Thạch Anh'),
- Barbarian:hero('Chiến binh','Địa Chấn'),
- Rogue_Hooded:hero('Cung thủ','Mưa Tên'),
- Mage:hero('Pháp sư','Thiên Thạch'),
+
+ Viking:hero('Viking Rìu Chiến','Bổ Rìu Sấm Sét'),
  Lion:hero('Hộ Vệ Sư Tử','Sư Tử Gầm')
 };
 
 const $=id=>document.getElementById(id),SEC=20,MATCH=180;
-const pickC=['Barbarian','Mage'];
+const pickC=['Amethyst','Lion'];
+const loadedHeroes=new Set(),failedHeroes=new Set();
+let quizOnly=false;
+function syncModes(){
+ const selected=pickC.every(n=>loadedHeroes.has(n));
+ const enabled=current().q.length>0&&(selected||quizOnly);
+ document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=!enabled);
+ if(!quizOnly)$('load').textContent=selected?'':pickC.some(n=>failedHeroes.has(n))
+  ?'Chưa tải được nhân vật. Nhấn Tải lại hoặc chọn tướng đã tải cho cả hai đội.'
+  :'Đang tải nhân vật 3D…'
+}
 let mode=2,run=0,over=true,team=[],deck=[],tick,left,sound=true,ac,historyLog=[];
 const mix=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
 let music=false,beatTimer,beatIndex=0;
@@ -190,10 +199,9 @@ function chime(notes){notes.forEach((f,i)=>note(f,.36,'sine',.05,i*.105))}
 // Frequency sweeps follow animation events rather than a fixed wall-clock sequence.
 const skillSound={
  Amethyst:[[440,1320,.55],[880,1760,.28],[1568,784,.42]],
+ Viking:[[95,240,.55],[480,85,.28],[165,32,.65]],
  Lion:[[86,155,.55],[180,52,.47],[110,38,.54]],
- Mage:[[130,390,.55],[620,64,.65],[135,32,.65]],
- Rogue_Hooded:[[330,990,.45],[1480,460,.22],[760,220,.21]],
- Barbarian:[[74,116,.51],[300,65,.33],[95,29,.68]]
+
 };
 window.skillCue=(hero,phase)=>{
  const [f,to,d]=skillSound[hero][phase];
@@ -226,7 +234,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence(fal
 audioButtons();
 function show(id){window.scrollTo(0,0);['home','game','end'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.toggle('play',id==='game');window.G&&G.view(id)}
 
-[0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.disabled=k==='Lion'||k==='Amethyst';b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p)};$('k'+p).append(b)}));
+[0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.disabled=true;b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p);syncModes()};$('k'+p).append(b)}));
 function info(p){const h=HERO[pickC[p]];[...$('k'+p).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pickC[p]));
  $('i'+p).innerHTML=`<small>NHÂN VẬT</small><h2>${h.ten}</h2>
   <small>TUYỆT CHIÊU</small><b>✦ ${h.chieu}</b>
@@ -436,7 +444,7 @@ const current=()=>sets.find(x=>x.id===$('set').value)||SAMPLE;
 function keep(){try{localStorage.setItem('tcai_sets',JSON.stringify(sets));canSave=true}catch(e){canSave=false}}
 function list(id){$('set').innerHTML='';[SAMPLE,...sets].forEach(x=>{const o=new Option(`${x.name} (${x.q.length} câu)`,x.id);$('set').add(o)});$('set').value=id||'mau';
  const ready=!!current().q.length;
- document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=!ready);
+ syncModes();
  $('setStatus').textContent=ready?'':'Chưa có câu hỏi. Hãy chọn bộ đề khác hoặc mở Kho đề.';
  const own=$('set').value!=='mau';$('bEdit').disabled=$('bDel').disabled=!own;try{localStorage.setItem('tcai_active',$('set').value)}catch(e){}}
 // đáp án "cả A và B", "tất cả đều đúng"... thì không xáo trộn
@@ -514,8 +522,8 @@ list(sets.some(x=>x.id===lastSet)?lastSet:'mau');
 <script type="module">
 const load=document.getElementById('load');
 try{
-const [THREE,{createHero},{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all([
- import('three'),import('./heroes.js'),import('three/addons/postprocessing/EffectComposer.js'),
+const [THREE,{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all([
+ import('three'),import('three/addons/postprocessing/EffectComposer.js'),
  import('three/addons/postprocessing/RenderPass.js'),import('three/addons/postprocessing/UnrealBloomPass.js'),
  import('three/addons/postprocessing/OutputPass.js')
 ]);
@@ -889,18 +897,17 @@ const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.4,
 }
 const HOME=[-5.6,5.6];
 let fighterScale=1;
-let makeLion;
+let makeLion,makeViking;
 let makeAmethyst;
-const isModel=n=>n==='Lion'||n==='Amethyst';
-const KIT={Lion:{atk:'Triple_Combo_Attack',fx:'#ffbf49'},Amethyst:{atk:'Cast',fx:'#cb7bff',far:true},Barbarian:{atk:'2H_Melee_Attack_Chop',fx:'#ff9a2e'},Rogue_Hooded:{atk:'1H_Ranged_Shoot',fx:'#a8ff4d',far:true},Mage:{atk:'Spellcast_Shoot',fx:'#c46bff',far:true}};
+const KIT={Viking:{atk:'Attack',fx:'#69dbff'},Lion:{atk:'Triple_Combo_Attack',fx:'#ffbf49'},Amethyst:{atk:'Cast',fx:'#cb7bff'}};
 let actors=[],tweens=[],parts=[],queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0,zoomT=0;
 function play(a,name,once,hold){
  const duration=a.rig.play(name);a.after=once&&!hold?duration:0;return duration
 }
 function make(p,n,look=looks[p]()){
- const factory=n==='Lion'?makeLion:n==='Amethyst'?makeAmethyst:null;
- const rig=factory?factory(p,...look):createHero(n,...look),o=rig.root;
- if(factory)o.traverse(m=>{if(m.isSkinnedMesh)m.castShadow=true});
+ const factory=n==='Viking'?makeViking:n==='Lion'?makeLion:makeAmethyst;
+ const rig=factory(p,...look),o=rig.root;
+ o.traverse(m=>{if(m.isSkinnedMesh)m.castShadow=true});
  o.position.set(HOME[p],0,0);o.rotation.y=p?-1.16:1.16;
  return {o,n,kit:KIT[n],rig,dead:false,after:0}
 }
@@ -950,22 +957,19 @@ function flight(hero,from,to,life,c){
   })
  }
 }
-function fracture(x){
- for(let j=0;j<(lightweight?5:9);j++){
-  const angle=j*2.4;
-  let px=x,pz=0;
-  for(let n=1;n<=3;n++){
-   const a=angle+.12*(n%2?1:-1),nx=x+Math.cos(a)*n*1.1,nz=Math.sin(a)*n*1.1;
-   const m=fxm(B(Math.hypot(nx-px,nz-pz),.03,.105/n),'#ff882e',(nx+px)/2,.08,(nz+pz)/2,.84,(o,k)=>{
-    o.material.opacity=k<(n-1)*.06?0:1-k*k
-   });
-   m.rotation.y=-Math.atan2(nz-pz,nx-px);px=nx;pz=nz
-  }
- }
-}
+
 // A distinct wind-up silhouette for each ultimate.
 function herald(hero,x,target,c){
  if(motion.matches)return;
+ if(hero==='Viking'){
+  for(let j=-1;j<=1;j++){
+   fxm(new THREE.OctahedronGeometry(.14),c,x,.1,0,.7,(m,k)=>{
+    m.position.set(x+j*(1-k)*1.3,.12+2.85*k,.4);
+    m.scale.y=2.8;m.material.opacity=Math.sin(Math.PI*k)
+   })
+  }
+  return
+ }
  if(hero==='Lion'){
   for(let j=0;j<3;j++){
    const m=ring(x,.07,c,1.1+j*.44,true,.7);
@@ -973,19 +977,14 @@ function herald(hero,x,target,c){
   }
   return
  }
- const crystal=hero==='Amethyst',quake=hero==='Barbarian',rain=hero==='Rogue_Hooded';
- const count=crystal?6:quake?8:rain?5:9;
- const geo=crystal?new THREE.RingGeometry(.34,.39,6):quake?new THREE.OctahedronGeometry(.16):
-  rain?new THREE.ConeGeometry(.08,.6,5):new THREE.OctahedronGeometry(.12);
+ const count=6,geo=new THREE.RingGeometry(.34,.39,6);
  for(let j=0;j<count;j++){
   const a=2*Math.PI*j/count;
-  fxm(j?geo.clone():geo,crystal?c:quake?'#ff7624':rain?c:'#ff9454',x,1,0,.76,(m,k)=>{
+  fxm(j?geo.clone():geo,c,x,1,0,.76,(m,k)=>{
    const pulse=Math.sin(Math.PI*k);
    m.material.opacity=pulse*.85;
-   if(crystal)m.position.set(x+.68*Math.cos(a),1.2+.68*Math.sin(a),.64);
-   else if(quake)m.position.set(target+Math.cos(a)*1.3,.12+pulse*.65,Math.sin(a));
-   else if(rain)m.position.set(x+(j-2)*.28,1+k*2.6-j*.08,.28);
-   else m.position.set(target+Math.cos(a+3*k)*(1.4-k),2.6-k,Math.sin(a+3*k));
+   m.position.set(x+.68*Math.cos(a),1.2+.68*Math.sin(a),.64);
+
    m.scale.setScalar(.25+.75*pulse)
   })
  }
@@ -1000,7 +999,7 @@ function number(x,text,color='#fff'){const v=new THREE.Vector3(x,2.5*fighterScal
 // Chỉ tạo hiệu ứng, không xử lý sát thương ở đây.
 function signature(hero,origin,x,c){
  if(motion.matches)return;
- aura(x,hero==='Mage'?'#ff6622':c,.62,6);
+ aura(x,c,.62,6);
  if(hero==='Lion'){
   const dir=Math.sign(x-origin);
   for(let j=-1;j<=1;j++){
@@ -1020,34 +1019,7 @@ function signature(hero,origin,x,c){
     m.scale.y=2.5;m.rotation.z=-.45*Math.cos(angle);m.material.opacity=1-k*k
    })
   }
- }else if(hero==='Barbarian'){
-  fracture(x);
-  for(let j=0;j<12;j++){
-   const angle=j*Math.PI/6;
-   const shard=fxm(new THREE.ConeGeometry(.23,1.5,5),j%2?c:'#ff512d',x,0,0,.86,(m,k)=>{
-    const r=.55+2.1*k;
-    m.position.set(x+r*Math.cos(angle),.62*Math.sin(Math.PI*k),r*Math.sin(angle));
-    m.scale.y=Math.sin(Math.PI*k);m.material.opacity=1-k*k
-   });
-   shard.rotation.z=-.48*Math.cos(angle)
-  }
- }else if(hero==='Rogue_Hooded'){
-  for(let j=0;j<3;j++){
-   const crest=fxm(new THREE.RingGeometry(.94,1,6),c,x,1.1,.65,.72,(m,k)=>{
-    m.scale.setScalar((1+j*.38)*(1-.86*k));m.rotation.z=j+k*2;m.material.opacity=1-k
-   });
-   crest.rotation.z=j
-  }
- }else if(hero==='Mage'){
-  for(let j=0;j<10;j++){
-   const a=j*Math.PI/5;
-   fxm(new THREE.IcosahedronGeometry(.16,0),j%2?'#ff722b':c,x,.1,0,1.1,(m,k)=>{
-    const r=.6+1.4*k;
-    m.position.set(x+r*Math.cos(a+2*k),.15+(1.4+j%3*.55)*4*k*(1-k),r*Math.sin(a+2*k));
-    m.rotation.x=k*5;m.scale.setScalar(1-k*k)
-   })
-  }
-  ring(x,.12,'#ff922c',2.6,true,1.1)
+
  }
 }
 let sweep=0,focus=0,impactTime=0,impactSide=0;
@@ -1087,22 +1059,7 @@ function penalty(i,a,info,land,done){
   }else wait(.82,()=>{play(a,'Idle');done()})
  })
 }
-function attackTrail(a,dir,c){
- if(motion.matches)return;
- const x=a.o.position.x;
- if(a.n==='Barbarian'){
-  for(const r of [.72,1.18])ring(x+dir,.09,'#ff9246',r,true,.36)
- }else if(a.n==='Mage'){
-  const seal=ring(x+dir*.65,1.22,c,.64,false,.44);
-  seal.rotation.y=dir*.65
- }else{
-  for(let j=-1;j<=1;j++){
-   fxm(B(.78,.035,.035),c,x,1.25,.24,.31,(m,k)=>{
-    m.position.x=x+dir*(.5+6*k);m.position.y=1.25+j*.21*Math.sin(Math.PI*k);m.material.opacity=1-k
-   })
-  }
- }
-}
+
 function support(a,i,info){
  const x=HOME[i];
  if(info.heal>0){
@@ -1123,7 +1080,8 @@ function support(a,i,info){
 function contactFX(hero,x,dir,ult,c){
  if(motion.matches)return;
  const y=1.25*fighterScale,size=ult?1.42:1;
- if(hero==='Amethyst'){
+ if(hero==='Viking')slash(x-dir*.45,c,dir,ult);
+ if(hero==='Amethyst'||(hero==='Viking'&&ult)){
   // Separate the short white core from its longer violet afterglow.
   for(const side of (ult?[-1,0,1]:[dir])){
    const path=[];
@@ -1134,34 +1092,23 @@ function contactFX(hero,x,dir,ult,c){
    const line=new THREE.CurvePath();
    for(let j=1;j<path.length;j++)line.add(new THREE.LineCurve3(path[j-1],path[j]));
    for(const halo of [true,false]){
-    fxm(new THREE.TubeGeometry(line,36,(halo?.093:.029)*size,5,false),halo?'#853bff':'#f5fcff',0,0,0,halo?.43:.27,
+    fxm(new THREE.TubeGeometry(line,36,(halo?.093:.029)*size,5,false),halo?(hero==='Viking'?'#23baff':'#853bff'):'#f5fcff',0,0,0,halo?.43:.27,
      (m,k)=>{m.material.opacity=(halo?.32:1)*(1-k*k)})
    }
   }
- }else if(hero==='Mage'){
-  for(let j=0;j<7;j++){
-   const angle=j*2*Math.PI/7;
-   fxm(new THREE.IcosahedronGeometry(1,1),j%2?'#ff5923':'#ffae36',x,y,.4,.51,(m,k)=>{
-    const r=size*(1-(1-k)**3);
-    m.position.set(x+r*Math.cos(angle),y+r*Math.sin(angle)+k*k,.38);
-    m.scale.setScalar(size*(.16+.52*Math.sin(Math.PI*Math.sqrt(k))));
-    m.material.opacity=.64*(1-k)**2
-   })
-  }
-  ring(x,y,'#ff9144',size*1.85,false,.38)
+
  }else{
-  const lion=hero==='Lion',axe=hero==='Barbarian';
-  if(lion){slash(x,'#ffe09c',dir,ult);if(ult)slash(x,'#fff5cd',-dir,true)}
+  if(hero==='Lion')slash(x,'#ffe09c',dir,ult);if(ult)slash(x,'#fff5cd',-dir,true);
   const count=lightweight?8:ult?24:15;
   for(let j=0;j<count;j++){
-   const angle=axe?Math.random()*Math.PI:(Math.random()-.5)*(lion?3.8:1.3);
+   const angle=(Math.random()-.5)*3.8;
    const speed=size*(3+Math.random()*5);
    const vx=dir*Math.cos(angle)*speed,vy=Math.sin(angle)*speed;
-   fxm(new THREE.OctahedronGeometry(1),j%3?(lion?'#ff921d':c):'#fffbd6',x,axe?.12:y,.42,.32+Math.random()*.24,(m,k,dt)=>{
-    const dy=vy-(lion||axe?12:2)*k;
+   fxm(new THREE.OctahedronGeometry(1),j%3?'#ff921d':'#fffbd6',x,y,.42,.32+Math.random()*.24,(m,k,dt)=>{
+    const dy=vy-12*k;
     m.position.x+=vx*dt;m.position.y+=dy*dt;
     m.rotation.z=Math.atan2(dy,vx);
-    m.scale.set((axe?.12:lion?.36:.48)*(1-k),.033*(1-k),.03);
+    m.scale.set(.36*(1-k),.033*(1-k),.03);
     m.material.opacity=1-k*k
    })
   }
@@ -1237,6 +1184,28 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
  focus=motion.matches?0:dir*(u?-1:.32);
  const back=()=>{focus=0;play(a,'Idle');returned=true;finish()};
  const go=()=>{
+   if(a.n==='Viking'){
+    const home=HOME[i],near=tx-dir*1.48*fighterScale;
+    a.o.rotation.y=dir*Math.PI/2;
+    play(a,'Running',true,true);
+    tween(.4,k=>{
+     a.o.position.x=THREE.MathUtils.lerp(home,near,k*(2-k))
+    },()=>{
+     const duration=play(a,a.kit.atk,true,true);
+     // The axe reaches the target at 1.1 s of the 2.8 s source clip.
+     if(u)wait(duration*.29,()=>window.skillCue(a.n,1));
+     wait(duration*(1.1/2.8),hit);
+     wait(duration*.91,()=>{
+      play(a,'Idle');
+      tween(.4,k=>{
+       a.o.position.x=THREE.MathUtils.lerp(near,home,k*k*(3-2*k));
+       a.o.rotation.y=dir*THREE.MathUtils.lerp(Math.PI/2,1.16,k);
+       a.o.position.y=motion.matches?0:.24*Math.sin(Math.PI*k)
+      },back)
+     })
+    });
+    return
+   }
    if(a.n==='Lion'){
     if(u){
      play(a,'Skill_03',true,true);lean(.48);
@@ -1301,38 +1270,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     });
     return
    }
-   if(a.kit.far){const d=play(a,a.kit.atk,true);lean(Math.min(d*.4,.4));if(a.n==='Mage')circle(HOME[i],c,u?1.3:.7);
-    wait(Math.min(d*.4,.4),()=>{
-     attackTrail(a,dir,c);
-     if(u)window.skillCue(a.n,1);
-     if(u&&a.n==='Mage'){
-      const from=new THREE.Vector3(tx-dir*4,7,0),to=new THREE.Vector3(tx,1,0);
-      circle(tx,'#ff7a2e',1.2);flight(a.n,from,to,.7,c);
-      shoot(from,to,'#ff7a2e',.7,4,false,()=>{hit();wait(.8,back)})}
-     else if(u){
-      let remaining=12;
-      for(let j=0;j<12;j++)wait(j*.06,()=>{
-       const offset=(j%4-1.5)*.62*(1-Math.floor(j/4)*.35);
-       const from=new THREE.Vector3(tx-dir*3+offset*2,6,0);
-       const to=new THREE.Vector3(tx+offset,.7+j%3*.35,0);
-       if(j===4||j===8)window.skillCue(a.n,1);
-       shoot(from,to,c,.3,1.25,true,()=>{
-        if(!motion.matches)sparks(to.x,to.y,c,lightweight?2:4,3);
-        if(--remaining===0){hit();wait(.6,back)}
-       })
-      })
-     }
-     else shoot(new THREE.Vector3(HOME[i]+dir*.7,1.2,0),new THREE.Vector3(tx,1.2,0),c,.28,1,a.n!=='Mage',()=>{hit();wait(.35,back)})});return}
-   const near=tx-dir*1.25*fighterScale;play(a,'Running_A');
-   if(!motion.matches)ring(HOME[i],.05,c,.85,true,.28);
-   const run=Math.abs(near-HOME[i]),tIn=Math.max(.3,run/(u?19:13));
-   tween(tIn,k=>{const e=k<.5?4*k*k*k:1-(-2*k+2)**3/2;a.o.position.x=HOME[i]+(near-HOME[i])*(.15*k+.85*e);a.o.position.y=u&&!motion.matches?4*k*(1-k)*1.25:0;
-     if(Math.random()<.6)fxm(new THREE.IcosahedronGeometry(.09,0),u?c:'#e8d9a8',a.o.position.x,.15+a.o.position.y,Math.random()*.4-.2,.35,(m,q)=>{m.material.opacity=.7*(1-q);m.scale.setScalar(1+q)},u?2:.6)},()=>{
-    if(u)window.skillCue(a.n,1);
-    const d=play(a,a.kit.atk,true,true);wait(d*.4,()=>{attackTrail(a,dir,c);slash(near+dir*.6,c,dir,u);if(u){slash(near+dir*.6,'#ffffff',-dir,true);}
-     hit();wait(d*.4,()=>{const r0=a.o.rotation.y,r1=-dir*Math.PI/2,tOut=Math.max(.4,run/10);play(a,'Running_A');
-      tween(.18,k=>a.o.rotation.y=r0+(r1-r0)*k*k*(3-2*k));
-      tween(tOut,k=>a.o.position.x=near+(HOME[i]-near)*k*k*(3-2*k),()=>{play(a,'Idle');tween(.22,k=>a.o.rotation.y=r1+(dir*1.16-r1)*k*k*(3-2*k));back()})})})})};
+ };
  if(u){herald(a.n,HOME[i],tx,c);const b=document.getElementById('banner');b.textContent=info.name+'!';b.classList.remove('on');void b.offsetWidth;b.classList.add('on');if(!motion.matches&&!lightweight)charge(HOME[i],c);circle(HOME[i],c,1.2);zoomT=motion.matches?0:1;window.skillCue(a.n,0);aura(HOME[i],c,.72,4.5);b.style.color=c;wait(.7,()=>{zoomT=0;go()})}else go()}
 function pump(){if(busy||!queue.length)return;busy=true;perform(queue.shift(),()=>{busy=false;pump()})}
 function attack(i,info,land){queue.push({i,info,land});pump()}
@@ -1376,30 +1314,29 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
  const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,50);c.position.set(1.7,2.0,6.1);c.lookAt(0,1.47,0);
  sc.add(new THREE.HemisphereLight('#ffffff','#667766',2.4));const l=new THREE.DirectionalLight('#ffffff',1.6);l.position.set(3,5,4);sc.add(l);
  function drawPortrait(a){
-  // Leave room for the tall crystal staff without shrinking the other fighters.
-  const mage=a.n==='Mage';
-  c.zoom=mage?.88:1;c.updateProjectionMatrix();
-  c.lookAt(0,mage?1.68:1.3,0);
+  c.lookAt(0,1.3,0);
   sc.add(a.o);r.render(sc,c);sc.remove(a.o)
  }
  const models=new Map();function portrait(n){const a=make(0,n,[]);models.set(n+"/classic/auto",a);a.o.position.set(0,0,0);a.o.rotation.y=.52;a.rig.update(.5);drawPortrait(a);const url=r.domElement.toDataURL('image/webp',.88);
   document.querySelectorAll(`.card[data-k="${n}"] img`).forEach(e=>e.src=url)}
- for(const n in KIT)if(!isModel(n))portrait(n);
+
  // Independent downloads keep the other cards usable if one asset fails.
- for(const n of Object.keys(KIT).filter(isModel)){
+ for(const n of Object.keys(KIT)){
   let ready=false;
   const cards=document.querySelectorAll('.card[data-k="'+n+'"]');
   async function unlock(){
+   failedHeroes.delete(n);syncModes();
    cards.forEach(b=>{b.disabled=true;b.title='Đang tải '+HERO[n].ten});
    try{
     if(n==='Lion')makeLion=await (await import('./lion.js')).loadLion();
+    else if(n==='Viking')makeViking=await (await import('./viking.js')).loadViking();
     else makeAmethyst=await (await import('./amethyst.js')).loadAmethyst();
-    portrait(n);ready=true;
+    portrait(n);ready=true;loadedHeroes.add(n);
     cards.forEach(b=>{b.disabled=false;b.title=HERO[n].chieu;b.lastChild.textContent=HERO[n].ten})
    }catch(error){
-    console.warn(HERO[n].ten,error);
+    failedHeroes.add(n);console.warn(HERO[n].ten,error);
     cards.forEach(b=>{b.disabled=false;b.lastChild.textContent='Tải lại '+HERO[n].ten;b.title='Thử tải lại'})
-   }
+   }finally{syncModes()}
   }
   cards.forEach(b=>b.addEventListener('click',e=>{
    if(!ready){e.stopImmediatePropagation();unlock()}
@@ -1411,12 +1348,13 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
  preview=now=>{
   const keys=pickC.map((n,i)=>{
    const [style,color]=looks[i]();
-   return [n,style,isModel(n)&&i&&color==='auto'?'Mage':color].join('/')
+   return [n,style,i&&color==='auto'?'Mage':color].join('/')
   });
-  const key=keys.join('|');
+  const key=loadedHeroes.size+keys.join('|');
   if(key===previous&&(motion.matches||now-last<50))return;
   const dt=Math.min(.1,(now-last)/1000);last=now;previous=key;
   for(const variant of new Set(keys)){
+   if(!loadedHeroes.has(variant.split('/')[0]))continue;
    if(!models.has(variant)){
     const [n,...look]=variant.split('/');
     const actor=make(0,n,look);
@@ -1486,10 +1424,10 @@ R.setAnimationLoop(()=>{if(mode==='end'){clock.getDelta();return}if(mode==='home
  cam.position.set(Math.sin(angle)*d*flat+Math.sin(shake*90)*shake*.38,d*lift+Math.cos(shake*70)*shake*.25,Math.cos(angle)*d*flat);
  cam.lookAt(sweep*.34+impactSide*beat*.42,1.7+(fighterScale-1)*1.2-.9*viewK+.1*zoom,0);renderArena()});
 window.G={setup,attack,view,refreshPortraits:()=>preview?.(performance.now()),ready:()=>actors.length===2,busy:()=>busy||queue.length>0};
-await setup(...pickC);load.textContent='';
+
 await portraits();
 
-}catch(e){console.error(e);load.textContent='Không tải được phần 3D (cần mạng và trình duyệt hỗ trợ). Vẫn chơi được phần câu hỏi.'}
+}catch(e){window.G=null;quizOnly=true;syncModes();console.error(e);load.textContent='Không tải được phần 3D (cần mạng và trình duyệt hỗ trợ). Vẫn chơi được phần câu hỏi.'}
 </script>
 <style>
 :root{--lam:#42caff;--do:#ff6689;--vang:#ffd070;--muc:#f6f7ff;--giay:#121831;--kem:#070a19;color-scheme:dark}
