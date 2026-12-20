@@ -62,9 +62,10 @@ ul{text-align:left;margin:8px auto;max-width:42em;padding-left:1.2em}
 <div class="setbar"><label>Chế độ <select id="combat"><option value="classic">Cơ bản</option><option value="tactics">Chiến thuật</option></select></label>
 <label>Đấu trường <select id="world"><option value="arena">Đấu trường</option><option value="castle">Thành cổ</option><option value="ice">Hang băng</option><option value="lava">Núi lửa</option><option value="grove">Rừng đom đóm</option><option value="dunes">Đền mặt trời</option></select></label></div>
 <div class="teams">
-<div class="team"><input id="n0" value="Đội Xanh" maxlength="16" aria-label="Tên đội bên trái"><figure><canvas id="preview0" width="384" height="384" aria-hidden="true"></canvas><figcaption id="name0"></figcaption></figure><div class="cards" id="k0"></div><div class="info" id="i0"></div></div>
-<div class="team red"><input id="n1" value="Đội Đỏ" maxlength="16" aria-label="Tên đội bên phải"><figure><canvas id="preview1" width="384" height="384" aria-hidden="true"></canvas><figcaption id="name1"></figcaption></figure><div class="cards" id="k1"></div><div class="info" id="i1"></div></div>
+<div class="team"><input id="n0" value="Đội Xanh" maxlength="16" aria-label="Tên đội bên trái"><figure><canvas id="preview0" width="384" height="384" aria-hidden="true"></canvas></figure><div class="cards" id="k0"></div><div class="info" id="i0"></div></div>
+<div class="team red"><input id="n1" value="Đội Đỏ" maxlength="16" aria-label="Tên đội bên phải"><figure><canvas id="preview1" width="384" height="384" aria-hidden="true"></canvas></figure><div class="cards" id="k1"></div><div class="info" id="i1"></div></div>
 </div>
+<p class="combatHint">Đúng 3 câu liên tiếp để tung tuyệt chiêu · Sai hoặc hết giờ mất 5 HP</p>
 <button disabled class="go" data-mode="2">Hai đội đối đầu</button><button disabled class="go" data-mode="1">Đấu với máy</button>
 <div role="status" id="setStatus">Đang tải bộ đề…</div>
 <p id="load">Đang tải nhân vật 3D…</p>
@@ -139,7 +140,7 @@ Excel: cột Câu hỏi | A | B | C | D | Đáp án (A–D) | Giải thích</pre
 <div><button class="go" id="edsave">Lưu bộ đề</button> <button id="edcopy">Sao chép nội dung</button> <button id="edclose">Đóng</button></div>
 </div></div>
 
-<main id="end" class="hide"><h2 id="win"></h2><div id="score"></div><button class="go" id="bAgain">Chơi lại</button>
+<main id="end" class="hide"><span class="resultLabel">KẾT QUẢ TRẬN ĐẤU</span><h2 id="win" aria-live="polite"></h2><div id="score"></div><button class="go" id="bAgain">Chơi lại</button>
 <button class="go" id="bSelect">Chọn nhân vật</button><section id="review"></section></main>
 
 <script src="cauhoi-mau.js"></script>
@@ -227,10 +228,10 @@ function show(id){window.scrollTo(0,0);['home','game','end'].forEach(x=>$(x).cla
 
 [0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.disabled=k==='Lion'||k==='Amethyst';b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p)};$('k'+p).append(b)}));
 function info(p){const h=HERO[pickC[p]];[...$('k'+p).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pickC[p]));
- $('name'+p).textContent=h.ten;
- const row=(n,v,max,t)=>`<div class="stat"><span>${n}</span><div><i style="width:${v/max*100}%"></i></div><b>${t}</b></div>`;
- $('i'+p).innerHTML=row('Máu',h.hp,MAX_HP,h.hp)+row('Công',ATTACK,ATTACK,ATTACK)+
-  '<p>Đúng: đối thủ mất '+ATTACK+' HP.<br>Sai hoặc hết giờ: mất '+PENALTY+' HP.</p><p>✦ <b>'+h.chieu+'</b></p>'}
+ $('i'+p).innerHTML=`<small>NHÂN VẬT</small><h2>${h.ten}</h2>
+  <small>TUYỆT CHIÊU</small><b>✦ ${h.chieu}</b>
+  <div class="traits"><span>Máu <strong>${h.hp}</strong></span><span>Công <strong>${ATTACK}</strong></span></div>`
+}
 info(0);info(1);
 const looks=[0,1].map(i=>{
  const panel=document.createElement('div');
@@ -257,7 +258,10 @@ function bar(p){const t=team[p],el=$('b'+p),h=HERO[t.k],v=Math.max(0,t.shown);
   `MP ${t.mp}/100 · Chuỗi ${t.streak}${t.guard?' · Đang thủ':''}`:t.streak%3?`🔥 ${t.streak%3}/3 tới tuyệt chiêu`:''}
 $('combat').onchange=()=>{
  $('basic').hidden=$('combat').value==='tactics';
- $('advanced').hidden=!$('basic').hidden
+ $('advanced').hidden=!$('basic').hidden;
+ document.querySelector('.combatHint').textContent=$('basic').hidden
+  ? 'Chọn kỹ năng trước khi trả lời · Tích đủ 100 MP để tung tuyệt chiêu'
+  : 'Đúng 3 câu liên tiếp để tung tuyệt chiêu · Sai hoặc hết giờ mất 5 HP'
 };
 function start(m){tactical=$('combat').value==='tactics';DATA=current().q;mode=m;run++;over=false;if(sound||music)unlockAudio();beatIndex=0;updateTrack();historyLog=[];left=MATCH;clearInterval(tick);
  team=[0,1].map(p=>({k:pickC[p],name:p===1&&m===1?'Máy':($('n'+p).value.trim()||(p?'Đội Đỏ':'Đội Xanh')),hp:HERO[pickC[p]].hp,shown:HERO[pickC[p]].hp,mp:0,choice:0,guard:false,streak:0,right:0,total:0,open:false}));
@@ -370,10 +374,17 @@ function results(w){
   portrait.getContext('2d').drawImage($('preview'+i),0,0);
   const late=historyLog.filter(row=>row.p===i&&row.timeout).length;
   const rate=t.total?Math.round(t.right*100/t.total)+'%':'—';
-  const podium=el('strong',w<0?'ĐỒNG HẠNG':wins?'♛  HẠNG 1':'HẠNG 2');
-  card.append(portrait,podium,el('h3',t.name+' · '+HERO[t.k].ten),el('b',t.right+'/'+t.total+' đúng · '+rate),
-   el('p',(t.total-t.right-late)+' sai · '+late+' hết giờ · '+t.hp+' HP'),
-   el('p','Chuỗi tốt nhất '+(t.best||0)+(t.total?' · '+(t.elapsed/t.total).toFixed(1)+' giây/câu':'')));
+  const podium=el('strong',w<0?'HÒA':wins?'♛  HẠNG 1':'HẠNG 2');
+  const heroName=el('span',HERO[t.k].ten),hp=el('span',t.hp+' HP'),stats=el('dl','');
+  heroName.className='fighterName';hp.className='hpLeft';
+  hp.style.setProperty('--left',100*t.hp/MAX_HP+'%');hp.prepend(el('i',''));
+  for(const [label,value] of [
+   ['Câu đúng',t.right+'/'+t.total],['Chính xác',rate],['Chuỗi đúng dài nhất',t.best||0],
+   ['Câu sai',t.total-t.right-late],['Hết giờ',late],['Giây/câu',t.total?(t.elapsed/t.total).toFixed(1):'—']
+  ]){
+   const cell=el('div','');cell.append(el('dt',label),el('dd',value));stats.append(cell)
+  }
+  card.append(podium,portrait,el('h3',t.name),heroName,hp,stats);
   return card
  }));
  const review=$('review'),rows=new Map();
@@ -407,7 +418,7 @@ $('bSelect').onclick=()=>$('bHome').click();
 function end(){if(over)return;over=true;updateTrack();silence(false);clearInterval(tick);team.forEach(t=>t.open=false);document.querySelectorAll('.opts button,.skills button').forEach(b=>b.disabled=true);
  const my=run,wait=()=>{if(my!==run)return;if(window.G&&G.busy())return setTimeout(wait,300);
   setTimeout(()=>{if(my!==run)return;const r=team.map(t=>t.hp/HERO[t.k].hp),w=r[0]===r[1]?-1:r[0]>r[1]?0:1;
-   show('end');chime(w<0?[392,392]:[392,494,587,784]);$('win').textContent=w<0?'🤝 Hoà!':`🏆 ${team[w].name} thắng!`;
+   show('end');chime(w<0?[392,392]:[392,494,587,784]);$('win').textContent=w<0?'Hai đội hòa nhau':`${team[w].name} chiến thắng!`;
    results(w)
 },2000)};wait()}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(+b.dataset.mode));
@@ -1362,10 +1373,17 @@ addEventListener('resize',size);new ResizeObserver(size).observe(document.getEle
 // ảnh chân dung cho thẻ chọn
 let preview;
 async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(384,384);
- const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,50);c.position.set(1.7,2.0,5.9);c.lookAt(0,1.3,0);
+ const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,50);c.position.set(1.7,2.0,6.1);c.lookAt(0,1.47,0);
  sc.add(new THREE.HemisphereLight('#ffffff','#667766',2.4));const l=new THREE.DirectionalLight('#ffffff',1.6);l.position.set(3,5,4);sc.add(l);
- const models=new Map();function portrait(n){const a=make(0,n,[]);models.set(n+"/classic/auto",a);a.o.position.set(0,0,0);a.o.rotation.y=.52;a.rig.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL('image/webp',.88);
-  document.querySelectorAll(`.card[data-k="${n}"] img`).forEach(e=>e.src=url);sc.remove(a.o)}
+ function drawPortrait(a){
+  // Leave room for the tall crystal staff without shrinking the other fighters.
+  const mage=a.n==='Mage';
+  c.zoom=mage?.88:1;c.updateProjectionMatrix();
+  c.lookAt(0,mage?1.68:1.3,0);
+  sc.add(a.o);r.render(sc,c);sc.remove(a.o)
+ }
+ const models=new Map();function portrait(n){const a=make(0,n,[]);models.set(n+"/classic/auto",a);a.o.position.set(0,0,0);a.o.rotation.y=.52;a.rig.update(.5);drawPortrait(a);const url=r.domElement.toDataURL('image/webp',.88);
+  document.querySelectorAll(`.card[data-k="${n}"] img`).forEach(e=>e.src=url)}
  for(const n in KIT)if(!isModel(n))portrait(n);
  // Independent downloads keep the other cards usable if one asset fails.
  for(const n of Object.keys(KIT).filter(isModel)){
@@ -1407,7 +1425,7 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
    const a=models.get(variant);
    a.rig.update(motion.matches?0:dt);
    a.o.rotation.y=.67+(motion.matches?0:.19*Math.sin(now*.001));
-   sc.add(a.o);r.render(sc,c);sc.remove(a.o);
+   drawPortrait(a);
    ctx.forEach((context,i)=>{
     if(keys[i]!==variant)return;
     context.clearRect(0,0,384,384);
@@ -1604,7 +1622,7 @@ header h1{color:#ffe1a1;letter-spacing:.05em}
 #score canvas{display:block;width:clamp(90px,20vh,190px);margin:0 auto;filter:drop-shadow(0 0 12px var(--side))}
 #score article+article canvas{transform:scaleX(-1)}
 #score strong{display:block;line-height:36px;background:linear-gradient(#334868,#162439);border-top:3px solid var(--side);letter-spacing:.1em}
-#score .champion strong{line-height:62px;background:linear-gradient(#ffe6a3,#ca9035);color:#241337;border-color:#fff0b2;font-size:1.35em}
+#score .champion strong{line-height:28px;background:linear-gradient(#ffe6a3,#ca9035);color:#241337;border-color:#fff0b2;font-size:1.35em}
 #score h3{color:var(--side);margin:8px 0}#score b{font-size:1.25em}
 #score p{margin:5px 0}
 #end .go{background:#142242;border:1px solid #b19462}
@@ -1630,6 +1648,85 @@ body.play .qt{font-size:clamp(.95rem,2.6vh,1.4rem);min-height:2.25em;max-height:
 body.play .opts{gap:4px;max-height:24vh}
 body.play .opts button{font-size:clamp(.85rem,2.1vh,1.1rem);min-height:clamp(32px,5.2vh,44px);padding:.2em .6em;line-height:1.25}
 body.play .fb{font-size:clamp(.74rem,1.8vh,.95rem);min-height:1.5em;line-height:1.25}
+/* Chọn tướng và tổng kết */
+#home{max-width:1500px}
+#home .teams{gap:clamp(32px,4vw,64px)}
+#home .teams:after{font-size:clamp(19px,2.1vw,32px);top:38%}
+#home .team{
+ display:grid;grid-template-columns:48% 52%;row-gap:9px;padding:12px 3%;
+ border:1px solid color-mix(in srgb,var(--accent) 50%,#152641);
+ background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 14%,#11213b),#0b1227 65%);
+ box-shadow:inset 0 3px var(--accent),0 10px 30px #0004
+}
+#home .red{grid-template-columns:52% 48%}
+#home .team input{width:min(100%,16em);border:1px solid #ffffff30;background:#06122899;font-weight:850}
+#home .team figure{width:100%;margin:0;isolation:isolate}
+#home figure:after{content:"";position:absolute;inset:3% 5%;z-index:-1;background:repeating-radial-gradient(circle,transparent 0 31px,#ffffff12 32px,transparent 33px);mask-image:radial-gradient(ellipse,black 35%,transparent 71%)}
+#home figure:before{bottom:1%;height:10%;border-width:1px}
+#home .team canvas{max-width:clamp(152px,29vh,268px);height:auto}
+#home .info{padding:0 5%;overflow-wrap:anywhere}
+#home .info small,.resultLabel{font-weight:800;color:#c6d3ed;letter-spacing:.14em;font-size:12px}
+#home .info h2{color:white;font-size:clamp(21px,2.05vw,32px);line-height:1.15;margin:6px 0 14px}
+#home .info b{display:block;font-size:clamp(16px,1.45vw,23px)}
+#home .traits{display:flex;gap:15px;color:#dbe5fa;margin-top:12px;border-top:1px solid #ffffff25;padding-top:8px}
+#home .traits span{display:block}
+#home .traits strong{font-size:1.2em;color:white}
+#home .card{position:relative;border:1px solid #ffffff29;background:#ffffff07;font-size:clamp(13px,1.04vw,16px);line-height:1.2;padding:5px 2px;justify-content:flex-start}
+#home .card[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 18%,#101c32);outline:2px solid var(--accent)}
+#home .card[aria-pressed=true]:after{content:"✓";position:absolute;right:3px;top:3px;width:17px;line-height:17px;border-radius:50%;background:var(--accent);color:#051329;font-size:13px}
+#home .card:focus-visible,#home input:focus-visible{outline:3px solid white;outline-offset:3px}
+#home .card img{height:clamp(48px,9vh,84px)}
+#home .wardrobe{color:#c5d2ea}
+#home .wardrobe select{border-color:#ffffff38;color:white}
+#home .combatHint{font-size:clamp(14px,1.2vw,19px);color:#e4eaff;margin:12px 0 4px}
+#end{max-width:1060px;padding:2vh 3%}
+.resultLabel{color:#ffe2a2;display:block;margin:6px auto}
+#end #win{color:#ffe3a1;line-height:1.18;font-size:clamp(28px,4vw,56px);overflow-wrap:anywhere;margin:5px auto 20px;text-shadow:0 3px 16px #fda72544}
+#end #score{align-items:stretch;gap:16px;margin-bottom:16px}
+#score article{position:relative;display:flex;flex-direction:column;align-items:center;padding:14px;border:1px solid #62708a;background:radial-gradient(ellipse at 50% 22%,color-mix(in srgb,var(--side) 20%,#14213b),#0b1328 64%)}
+#score article.champion{border:2px solid #ffda85;padding:13px;box-shadow:0 0 24px #ffce6022}
+#score article strong{background:#070e2280;border:1px solid #ffffff36;color:#eef4ff;line-height:28px;padding:0 16px;border-radius:18px;font-size:14px}
+#score article.champion strong{font-size:14px;background:linear-gradient(#fff2c3,#ffc660);color:#422600}
+#score article canvas{width:clamp(95px,19vh,185px)}
+#score article h3{margin:1px;font-size:clamp(19px,2vw,30px);max-width:100%}
+#score .fighterName{color:#d5def4;font-size:16px;margin-bottom:8px}
+#score .hpLeft{display:flex;align-items:center;gap:12px;width:94%;margin-top:auto;font-size:17px;font-weight:800}
+#score .hpLeft i{flex:1;height:9px;border-radius:12px;background:linear-gradient(90deg,var(--side) var(--left),#ffffff20 var(--left))}
+#score dl{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:5px;margin:12px 0 0}
+#score dl>div{display:flex;flex-direction:column-reverse;justify-content:end;border:0;background:#ffffff08;border-radius:8px;padding:6px 2px;line-height:1.3}
+#score dt{font-size:clamp(13px,1.05vw,16px);color:#cbd6ed}
+#score dd{margin:0;font-size:clamp(17px,1.6vw,23px);font-weight:850}
+#review{background:#0a142bea;border-radius:16px;padding:16px 4%}
+#review h3{color:#ffdc90}
+@media(max-width:1050px){
+ #home .team{padding:10px 2%}
+ #home .info h2{font-size:20px}
+ #home .wardrobe{font-size:13px;gap:5px}
+ #home .wardrobe select{padding:5px 2px}
+ #home .card{font-size:12px}
+}
+@media(max-width:760px){
+ #home .teams{gap:36px;grid-template-columns:minmax(0,1fr)}
+ #home .teams:after{top:50%}
+ #home .team canvas{max-width:175px}
+ #home .team .cards{gap:4px}
+ #home .team .card img{height:46px}
+ #home .team .traits{gap:9px;font-size:13px}
+ #end #score{gap:7px}
+ #score article,#score article.champion{padding:8px 4px}
+ #score article strong,#score article.champion strong{font-size:12px;padding:0 5px}
+ #score .fighterName{font-size:13px}
+ #score dl{grid-template-columns:1fr 1fr}
+ #score .hpLeft{font-size:14px;gap:4px;margin-top:auto}
+ #end .go{padding:10px 12px;margin:4px}
+}
+@media(min-width:761px) and (max-height:740px){
+ #home .team{padding:8px 2%;row-gap:4px}
+ #home .team canvas{max-width:24vh}
+ #home .info h2{margin:3px 0 6px}
+ #home .traits{margin-top:6px;padding-top:4px}
+ #home .combatHint{margin:7px auto 0}
+}
 </style>
 </body>
 </html>
