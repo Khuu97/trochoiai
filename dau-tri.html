@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Đấu trí 1 VS 1</title>
-<meta name="claude:search" content="Trò chơi đối kháng 1 đấu 1 ôn tập theo môn, tải bộ đề riêng từ Word hoặc Excel, mỗi đội một câu hỏi riêng và chạm độc lập để ra đòn. Nhân vật 3D Pháp sư Thạch Anh và Hộ Vệ Sư Tử có chỉ số và tuyệt chiêu, đánh nhau trong đấu trường đá.">
+<meta name="claude:search" content="Trò chơi đối kháng 1 đấu 1 ôn tập theo môn, tải bộ đề riêng từ Word hoặc Excel, mỗi đội một câu hỏi riêng và chạm độc lập để ra đòn. Nhân vật 3D Pháp sư Thạch Anh, Hộ Vệ Sư Tử và Viking Rìu Chiến có chỉ số và tuyệt chiêu, đánh nhau trong đấu trường đá.">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
 <style>
 :root{--do:#A8231C;--kem:#F4EBDB;--giay:#FFF9EE;--vang:#E0A526;--muc:#2B2118;--xanh:#2E7D5B;--lam:#1F5C99}
@@ -33,7 +33,7 @@ header button{font-size:.85rem;padding:.3em .6em}
 .team{border:3px solid var(--lam);border-radius:14px;padding:8px}
 .team.red{border-color:var(--do)}
 .team input{font:inherit;font-weight:700;text-align:center;padding:.3em;border:2px solid var(--muc);border-radius:8px;width:12em;max-width:100%}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .card{padding:4px;display:flex;flex-direction:column;align-items:center;font-size:.9rem;font-weight:700}
 .card img{width:100%;aspect-ratio:1;object-fit:contain;background:radial-gradient(#fff,#cfe6df);border-radius:8px}
 .card[aria-pressed=true]{outline:4px solid var(--vang);background:#fdf0cf}
@@ -154,6 +154,7 @@ const hero=(ten,chieu)=>({ten,chieu,hp:MAX_HP});
 const HERO={
  Amethyst:hero('Pháp sư Thạch Anh','Bão Thạch Anh'),
 
+ Viking:hero('Viking Rìu Chiến','Bổ Rìu Sấm Sét'),
  Lion:hero('Hộ Vệ Sư Tử','Sư Tử Gầm')
 };
 
@@ -198,6 +199,7 @@ function chime(notes){notes.forEach((f,i)=>note(f,.36,'sine',.05,i*.105))}
 // Frequency sweeps follow animation events rather than a fixed wall-clock sequence.
 const skillSound={
  Amethyst:[[440,1320,.55],[880,1760,.28],[1568,784,.42]],
+ Viking:[[95,240,.55],[480,85,.28],[165,32,.65]],
  Lion:[[86,155,.55],[180,52,.47],[110,38,.54]],
 
 };
@@ -895,15 +897,15 @@ const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.4,
 }
 const HOME=[-5.6,5.6];
 let fighterScale=1;
-let makeLion;
+let makeLion,makeViking;
 let makeAmethyst;
-const KIT={Lion:{atk:'Triple_Combo_Attack',fx:'#ffbf49'},Amethyst:{atk:'Cast',fx:'#cb7bff'}};
+const KIT={Viking:{atk:'Attack',fx:'#69dbff'},Lion:{atk:'Triple_Combo_Attack',fx:'#ffbf49'},Amethyst:{atk:'Cast',fx:'#cb7bff'}};
 let actors=[],tweens=[],parts=[],queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0,zoomT=0;
 function play(a,name,once,hold){
  const duration=a.rig.play(name);a.after=once&&!hold?duration:0;return duration
 }
 function make(p,n,look=looks[p]()){
- const factory=n==='Lion'?makeLion:makeAmethyst;
+ const factory=n==='Viking'?makeViking:n==='Lion'?makeLion:makeAmethyst;
  const rig=factory(p,...look),o=rig.root;
  o.traverse(m=>{if(m.isSkinnedMesh)m.castShadow=true});
  o.position.set(HOME[p],0,0);o.rotation.y=p?-1.16:1.16;
@@ -959,6 +961,15 @@ function flight(hero,from,to,life,c){
 // A distinct wind-up silhouette for each ultimate.
 function herald(hero,x,target,c){
  if(motion.matches)return;
+ if(hero==='Viking'){
+  for(let j=-1;j<=1;j++){
+   fxm(new THREE.OctahedronGeometry(.14),c,x,.1,0,.7,(m,k)=>{
+    m.position.set(x+j*(1-k)*1.3,.12+2.85*k,.4);
+    m.scale.y=2.8;m.material.opacity=Math.sin(Math.PI*k)
+   })
+  }
+  return
+ }
  if(hero==='Lion'){
   for(let j=0;j<3;j++){
    const m=ring(x,.07,c,1.1+j*.44,true,.7);
@@ -1069,7 +1080,8 @@ function support(a,i,info){
 function contactFX(hero,x,dir,ult,c){
  if(motion.matches)return;
  const y=1.25*fighterScale,size=ult?1.42:1;
- if(hero==='Amethyst'){
+ if(hero==='Viking')slash(x-dir*.45,c,dir,ult);
+ if(hero==='Amethyst'||(hero==='Viking'&&ult)){
   // Separate the short white core from its longer violet afterglow.
   for(const side of (ult?[-1,0,1]:[dir])){
    const path=[];
@@ -1080,13 +1092,13 @@ function contactFX(hero,x,dir,ult,c){
    const line=new THREE.CurvePath();
    for(let j=1;j<path.length;j++)line.add(new THREE.LineCurve3(path[j-1],path[j]));
    for(const halo of [true,false]){
-    fxm(new THREE.TubeGeometry(line,36,(halo?.093:.029)*size,5,false),halo?'#853bff':'#f5fcff',0,0,0,halo?.43:.27,
+    fxm(new THREE.TubeGeometry(line,36,(halo?.093:.029)*size,5,false),halo?(hero==='Viking'?'#23baff':'#853bff'):'#f5fcff',0,0,0,halo?.43:.27,
      (m,k)=>{m.material.opacity=(halo?.32:1)*(1-k*k)})
    }
   }
 
  }else{
-  slash(x,'#ffe09c',dir,ult);if(ult)slash(x,'#fff5cd',-dir,true);
+  if(hero==='Lion')slash(x,'#ffe09c',dir,ult);if(ult)slash(x,'#fff5cd',-dir,true);
   const count=lightweight?8:ult?24:15;
   for(let j=0;j<count;j++){
    const angle=(Math.random()-.5)*3.8;
@@ -1172,6 +1184,28 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
  focus=motion.matches?0:dir*(u?-1:.32);
  const back=()=>{focus=0;play(a,'Idle');returned=true;finish()};
  const go=()=>{
+   if(a.n==='Viking'){
+    const home=HOME[i],near=tx-dir*1.48*fighterScale;
+    a.o.rotation.y=dir*Math.PI/2;
+    play(a,'Running',true,true);
+    tween(.4,k=>{
+     a.o.position.x=THREE.MathUtils.lerp(home,near,k*(2-k))
+    },()=>{
+     const duration=play(a,a.kit.atk,true,true);
+     // The axe reaches the target at 1.1 s of the 2.8 s source clip.
+     if(u)wait(duration*.29,()=>window.skillCue(a.n,1));
+     wait(duration*(1.1/2.8),hit);
+     wait(duration*.91,()=>{
+      play(a,'Idle');
+      tween(.4,k=>{
+       a.o.position.x=THREE.MathUtils.lerp(near,home,k*k*(3-2*k));
+       a.o.rotation.y=dir*THREE.MathUtils.lerp(Math.PI/2,1.16,k);
+       a.o.position.y=motion.matches?0:.24*Math.sin(Math.PI*k)
+      },back)
+     })
+    });
+    return
+   }
    if(a.n==='Lion'){
     if(u){
      play(a,'Skill_03',true,true);lean(.48);
@@ -1295,6 +1329,7 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
    cards.forEach(b=>{b.disabled=true;b.title='Đang tải '+HERO[n].ten});
    try{
     if(n==='Lion')makeLion=await (await import('./lion.js')).loadLion();
+    else if(n==='Viking')makeViking=await (await import('./viking.js')).loadViking();
     else makeAmethyst=await (await import('./amethyst.js')).loadAmethyst();
     portrait(n);ready=true;loadedHeroes.add(n);
     cards.forEach(b=>{b.disabled=false;b.title=HERO[n].chieu;b.lastChild.textContent=HERO[n].ten})
