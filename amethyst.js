@@ -4,6 +4,28 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 
 export async function loadAmethyst(){
  const {scene,animations}=await new GLTFLoader().loadAsync(new URL('./amethyst.glb',import.meta.url).href);
+ // The original rig binds the ferrule to joint 34 and the crown to 24/25.
+ // Isolate the staff in bind space once, before sharing geometry across clones.
+ scene.traverse(o=>{
+  if(!o.isSkinnedMesh)return;
+  const hand=o.skeleton.bones.findIndex(b=>b.name==='mixamorigRightHand');
+  if(hand<0)throw Error('Thiếu xương tay phải');
+  const {position,skinIndex,skinWeight}=o.geometry.attributes;
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+   if(y<.18||x>-.24||z<.29)continue;
+   const w=y>.78&&y<1.36?T.MathUtils.smoothstep(z,.29,.35):1;
+   if(w===1){
+    skinIndex.setXYZW(i,hand,0,0,0);
+    skinWeight.setXYZW(i,1,0,0,0)
+   }else{
+    // Blend the cuff into the grip.
+    const a=skinWeight.getX(i),b=skinWeight.getY(i),c=skinWeight.getZ(i);
+    const k=(1-w)/(a+b+c||1);
+    skinIndex.setW(i,hand);skinWeight.setXYZW(i,a*k,b*k,c*k,w)
+   }
+  }
+ });
  const clips=Object.fromEntries(animations.map(c=>[c.name,c]));
  const hips=clips.Idle.tracks.find(t=>t.name.endsWith('Hips.position')).values;
  for(const clip of animations)for(const track of clip.tracks){
