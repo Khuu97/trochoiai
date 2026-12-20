@@ -2,7 +2,7 @@
 
 ## Đội hình Đấu trí hiện tại
 
-Đội Xanh mặc định dùng Pháp sư Thạch Anh (Amethyst), đội Đỏ dùng Hộ Vệ Sư Tử (Lion). Hai đội có thể chọn cùng tướng. Game tải song song hai mô hình qua amethyst.js và lion.js. Nếu một tệp tải lỗi, chọn Tải lại hoặc dùng tướng còn lại cho cả hai đội.
+Đội Xanh mặc định dùng Pháp sư Thạch Anh (Amethyst), đội Đỏ dùng Hộ Vệ Sư Tử (Lion). Hai đội có thể chọn cùng tướng. Game tải song song ba mô hình qua amethyst.js, lion.js và viking.js. Nếu một tệp tải lỗi, chọn Tải lại hoặc dùng tướng đã tải cho cả hai đội.
 
 Các mục về KayKit và heroes.js dưới đây mô tả các phiên bản trước. Đấu trí đã ngừng nạp heroes.js. Giữ tài nguyên dùng chung cho game khác.
 
@@ -63,3 +63,9 @@ Mỗi khớp (thân, đầu, áo choàng, tay, chân) đuổi theo tư thế m�
 - Nguồn do thầy cung cấp là Meshy_AI_Amethyst_Arcane_Sorcerer_20261220_animate.glb. Bản amethyst.glb có 34.066 tam giác, giữ Idle, Alert, BeHit_FlyUp, Arise và Dead.
 - amethyst.js điều khiển tay phải khi thi triển phép từ Alert. Nếu thay hoặc đơn giản hóa GLB, xác định lại đỉnh 1226 trên viên đá ở đầu trượng trong tip().
 - Thử chọn cả hai đội, kiểm tra màu áo, đòn thường và Bão Thạch Anh khi đúng ba câu liên tiếp ở chế độ Cơ bản. Mỗi lượt tính sát thương một lần.
+
+## Viking Rìu Chiến (Viking)
+
+- Mô hình do thầy cung cấp trong Meshy_AI_Axe_Bearing_Viking_Warrior_20261220_animate.glb. Bản viking.glb đã giảm lưới và nén ảnh, giữ Idle, Running, Attack, Dead, BeHit_FlyUp và Arise.
+- viking.js giữ chuyển động dọc, sân điều khiển quãng chạy. Đòn Attack chạm mục tiêu ở khoảng 1,1 giây trong clip 2,8 giây trước khi tăng tốc. Hiệu ứng sét chỉ minh họa, sát thương tính một lần khi rìu bổ xuống.
+- Thử chọn Viking cho cả hai đội và đánh đúng ba câu liên tiếp ở chế độ Cơ bản để xem Bổ Rìu Sấm Sét.
