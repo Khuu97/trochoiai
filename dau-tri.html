@@ -33,7 +33,7 @@ header button{font-size:.85rem;padding:.3em .6em}
 .team{border:3px solid var(--lam);border-radius:14px;padding:8px}
 .team.red{border-color:var(--do)}
 .team input{font:inherit;font-weight:700;text-align:center;padding:.3em;border:2px solid var(--muc);border-radius:8px;width:12em;max-width:100%}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
 .card{padding:4px;display:flex;flex-direction:column;align-items:center;font-size:.9rem;font-weight:700}
 .card img{width:100%;aspect-ratio:1;object-fit:contain;background:radial-gradient(#fff,#cfe6df);border-radius:8px}
 .card[aria-pressed=true]{outline:4px solid var(--vang);background:#fdf0cf}
@@ -152,7 +152,8 @@ const HERO={
  Knight:hero('Hiệp sĩ','Khiên Thánh'),
  Barbarian:hero('Chiến binh','Địa Chấn'),
  Rogue_Hooded:hero('Cung thủ','Mưa Tên'),
- Mage:hero('Pháp sư','Thiên Thạch')
+ Mage:hero('Pháp sư','Thiên Thạch'),
+ Lion:hero('Hộ Vệ Sư Tử','Sư Tử Gầm')
 };
 
 const $=id=>document.getElementById(id),SEC=20,MATCH=180;
@@ -209,7 +210,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence(fal
 audioButtons();
 function show(id){window.scrollTo(0,0);['home','game','end'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.toggle('play',id==='game');window.G&&G.view(id)}
 
-[0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p)};$('k'+p).append(b)}));
+[0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.disabled=k==='Lion';b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p)};$('k'+p).append(b)}));
 function info(p){const h=HERO[pickC[p]];[...$('k'+p).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pickC[p]));
  $('name'+p).textContent=h.ten;
  const row=(n,v,max,t)=>`<div class="stat"><span>${n}</span><div><i style="width:${v/max*100}%"></i></div><b>${t}</b></div>`;
@@ -787,13 +788,14 @@ function selectWorld(){
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.4,.94);comp.addPass(bloom);comp.addPass(new OutputPass());
 const HOME=[-5.6,5.6];
-const KIT={Knight:{atk:'1H_Melee_Attack_Chop',fx:'#6fd3ff'},Barbarian:{atk:'2H_Melee_Attack_Chop',fx:'#ff9a2e'},Rogue_Hooded:{atk:'1H_Ranged_Shoot',fx:'#a8ff4d',far:true},Mage:{atk:'Spellcast_Shoot',fx:'#c46bff',far:true}};
+let makeLion;
+const KIT={Lion:{atk:'Triple_Combo_Attack',fx:'#ffbf49'},Knight:{atk:'1H_Melee_Attack_Chop',fx:'#6fd3ff'},Barbarian:{atk:'2H_Melee_Attack_Chop',fx:'#ff9a2e'},Rogue_Hooded:{atk:'1H_Ranged_Shoot',fx:'#a8ff4d',far:true},Mage:{atk:'Spellcast_Shoot',fx:'#c46bff',far:true}};
 let actors=[],tweens=[],parts=[],queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0,zoomT=0;
 function play(a,name,once,hold){
  const duration=a.rig.play(name);a.after=once&&!hold?duration:0;return duration
 }
 function make(p,n,look=looks[p]()){
- const rig=createHero(n,...look),o=rig.root;
+ const rig=n==='Lion'?makeLion(p,...look):createHero(n,...look),o=rig.root;
  o.position.set(HOME[p],0,0);o.rotation.y=p?-1.16:1.16;
  return {o,n,kit:KIT[n],rig,dead:false,after:0}
 }
@@ -976,7 +978,45 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
  support(a,i,info);
  focus=motion.matches?0:dir*(u?-1:.32);
  const back=()=>{focus=0;play(a,'Idle');returned=true;finish()};
- const go=()=>{if(a.kit.far){const d=play(a,a.kit.atk,true);if(a.n==='Mage')circle(HOME[i],c,u?1.3:.7);
+ const go=()=>{
+   if(a.n==='Lion'){
+    if(u){
+     play(a,'Skill_03',true,true);
+     wait(.48,()=>{
+      for(const delay of [0,.1,.2])wait(delay,()=>{
+       const wave=ring(HOME[i],1.32,c,1.42,false,.46);
+       wave.rotation.y=1.14;
+       tween(.46,k=>wave.position.x=HOME[i]+(tx-HOME[i])*k)
+      });
+      shoot(new THREE.Vector3(HOME[i],1.3,0),new THREE.Vector3(tx,1.25,0),c,.46,2,false,hit)
+     });
+     wait(1.38,back);return
+    }
+    // The Meshy clip reaches the opponent at 0.72, 1.50 and 2.20 seconds.
+    // Three visual contacts, one answer and exactly one HP change.
+    play(a,a.kit.atk,true,true);
+    const home=HOME[i],near=tx-dir*1.27;
+    a.o.rotation.y=dir*Math.PI/2;
+    tween(.39,k=>a.o.position.x=home+(near-home)*k*k*(3-2*k));
+    tween(1.26,k=>{
+     const t=k*1.26;
+     if(t>=.39)a.o.position.x=near-dir*.43*Math.max(0,1-Math.abs(t-.83)/.31)
+    });
+    [.72,1.5,2.2].forEach((stamp,index)=>wait(stamp/1.8,()=>{
+     slash(tx-dir*.42,c,index===1?-dir:dir,false);
+     if(index===2){hit();return}
+     if(!motion.matches){sparks(tx-dir*.3,1.25,c,lightweight?4:9,2);flash(tx,1.25,c,.36)}
+    }));
+    wait(1.44,()=>{
+     play(a,'Idle');
+     tween(.46,k=>{
+      a.o.position.x=near+(home-near)*k*k*(3-2*k);
+      a.o.rotation.y=dir*(Math.PI/2+(1.16-Math.PI/2)*k)
+     },back)
+    });
+    return
+   }
+   if(a.kit.far){const d=play(a,a.kit.atk,true);if(a.n==='Mage')circle(HOME[i],c,u?1.3:.7);
     wait(Math.min(d*.4,.4),()=>{
      attackTrail(a,dir,c);
      if(u&&a.n==='Mage'){circle(tx,'#ff7a2e',1.2);shoot(new THREE.Vector3(tx-dir*4,7,0),new THREE.Vector3(tx,1,0),'#ff7a2e',.7,4,false,()=>{hit();wait(.8,back)})}
@@ -1000,7 +1040,7 @@ function clear(){
  banner.classList.remove('on');banner.textContent='';
  impactTime=zoom=0;sweep=focus=0;tweens=[];queue=[];busy=false;slow=0;shake=0;zoomT=0;parts.forEach(({m})=>{S.remove(m);m.geometry.dispose();m.material.dispose()});parts=[];
  for(const o of [...S.children])if(o.isMesh&&o.material.blending===THREE.AdditiveBlending)S.remove(o)}
-async function setup(x,y){selectWorld();const g=++gen;clear();actors.forEach(a=>S.remove(a.o));actors=[];
+async function setup(x,y){selectWorld();const g=++gen;clear();actors.forEach(a=>{S.remove(a.o);a.rig.dispose?.()});actors=[];
  const list=await Promise.all([make(0,x),make(1,y)]);if(g!==gen)return;actors=list;list.forEach(a=>S.add(a.o))}
 let mode=document.body.classList.contains('play')?'game':'home';
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h);comp.setSize(w,h);cam.aspect=w/h;
@@ -1022,12 +1062,33 @@ let preview;
 async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(256,256);
  const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,50);c.position.set(1.7,2.0,5.9);c.lookAt(0,1.3,0);
  sc.add(new THREE.HemisphereLight('#ffffff','#667766',2.4));const l=new THREE.DirectionalLight('#ffffff',1.6);l.position.set(3,5,4);sc.add(l);
- const models=new Map();for(const n in KIT){const a=make(0,n,[]);models.set(n+"/classic/auto",a);a.o.position.set(0,0,0);a.o.rotation.y=.52;a.rig.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL('image/webp',.88);
+ const models=new Map();function portrait(n){const a=make(0,n,[]);models.set(n+"/classic/auto",a);a.o.position.set(0,0,0);a.o.rotation.y=.52;a.rig.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL('image/webp',.88);
   document.querySelectorAll(`.card[data-k="${n}"] img`).forEach(e=>e.src=url);sc.remove(a.o)}
+ for(const n in KIT)if(n!=='Lion')portrait(n);
+ // Load the optional fighter separately so older choices still work offline.
+ const cards=document.querySelectorAll('.card[data-k="Lion"]');
+ async function unlockLion(){
+  cards.forEach(b=>{b.disabled=true;b.title='Đang tải Hộ Vệ Sư Tử'});
+  try{
+   const {loadLion}=await import('./lion.js');
+   makeLion=await loadLion();portrait('Lion');
+   cards.forEach(b=>{b.disabled=false;b.title='Chém liên hoàn · Sư Tử Gầm';b.lastChild.textContent=HERO.Lion.ten})
+  }catch(error){
+   console.warn('Hộ Vệ Sư Tử',error);
+   cards.forEach(b=>{b.disabled=false;b.lastChild.textContent='Tải lại Sư Tử';b.title='Thử tải lại'})
+  }
+ }
+ cards.forEach(b=>b.addEventListener('click',e=>{
+  if(!makeLion){e.stopImmediatePropagation();unlockLion()}
+ },true));
+ unlockLion();
  const ctx=[0,1].map(i=>document.getElementById('preview'+i).getContext('2d'));
  let last=-1,previous='';
  preview=now=>{
-  const keys=pickC.map((n,i)=>[n,...looks[i]()].join('/'));
+  const keys=pickC.map((n,i)=>{
+   const [style,color]=looks[i]();
+   return [n,style,n==='Lion'&&i&&color==='auto'?'Mage':color].join('/')
+  });
   const key=keys.join('|');
   if(key===previous&&(motion.matches||now-last<50))return;
   const dt=Math.min(.1,(now-last)/1000);last=now;previous=key;
