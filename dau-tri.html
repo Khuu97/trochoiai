@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Đấu trí 1 VS 1</title>
-<meta name="claude:search" content="Trò chơi đối kháng 1 đấu 1 ôn tập theo môn, tải bộ đề riêng từ Word hoặc Excel, mỗi đội một câu hỏi riêng và chạm độc lập để ra đòn. Nhân vật chibi 3D hiệp sĩ, chiến binh, cung thủ, pháp sư có chỉ số và tuyệt chiêu, đánh nhau trong đấu trường đá.">
+<meta name="claude:search" content="Trò chơi đối kháng 1 đấu 1 ôn tập theo môn, tải bộ đề riêng từ Word hoặc Excel, mỗi đội một câu hỏi riêng và chạm độc lập để ra đòn. Nhân vật 3D pháp sư thạch anh, hộ vệ sư tử, chiến binh, cung thủ, pháp sư có chỉ số và tuyệt chiêu, đánh nhau trong đấu trường đá.">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
 <style>
 :root{--do:#A8231C;--kem:#F4EBDB;--giay:#FFF9EE;--vang:#E0A526;--muc:#2B2118;--xanh:#2E7D5B;--lam:#1F5C99}
@@ -149,7 +149,7 @@ let DATA=window.CAUHOI_MAU||[];
 const ATTACK=15, PENALTY=ATTACK/3, MAX_HP=120;
 const hero=(ten,chieu)=>({ten,chieu,hp:MAX_HP});
 const HERO={
- Knight:hero('Hiệp sĩ','Khiên Thánh'),
+ Amethyst:hero('Pháp sư Thạch Anh','Bão Thạch Anh'),
  Barbarian:hero('Chiến binh','Địa Chấn'),
  Rogue_Hooded:hero('Cung thủ','Mưa Tên'),
  Mage:hero('Pháp sư','Thiên Thạch'),
@@ -157,7 +157,7 @@ const HERO={
 };
 
 const $=id=>document.getElementById(id),SEC=20,MATCH=180;
-const pickC=['Knight','Mage'];
+const pickC=['Barbarian','Mage'];
 let mode=2,run=0,over=true,team=[],deck=[],tick,left,sound=true,ac,historyLog=[];
 const mix=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
 let music=false,beatTimer,beatIndex=0;
@@ -186,7 +186,7 @@ function tone(f,d=.18,type='triangle',v=.05){note(f,d,type,v,0,false,f*.6)}
 function chime(notes){notes.forEach((f,i)=>note(f,.36,'sine',.05,i*.105))}
 window.sfx=(ult,hero)=>{
  tone(ult?145:220,ult?.52:.16,'triangle',.085);
- if(ult)chime(({Knight:[392,587,784],Barbarian:[196,147,98],Rogue_Hooded:[659,784,988],Mage:[330,494,659,988]})[hero]||[392])
+ if(ult)chime(({Amethyst:[440,659,880,1318],Barbarian:[196,147,98],Rogue_Hooded:[659,784,988],Mage:[330,494,659,988]})[hero]||[392])
 };
 // Nhạc nền gốc: mỗi ô nhịp gồm 8 phách nhỏ.
 function beat(){
@@ -210,7 +210,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence(fal
 audioButtons();
 function show(id){window.scrollTo(0,0);['home','game','end'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.toggle('play',id==='game');window.G&&G.view(id)}
 
-[0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.disabled=k==='Lion';b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p)};$('k'+p).append(b)}));
+[0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.disabled=k==='Lion'||k==='Amethyst';b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p)};$('k'+p).append(b)}));
 function info(p){const h=HERO[pickC[p]];[...$('k'+p).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pickC[p]));
  $('name'+p).textContent=h.ten;
  const row=(n,v,max,t)=>`<div class="stat"><span>${n}</span><div><i style="width:${v/max*100}%"></i></div><b>${t}</b></div>`;
@@ -789,13 +789,16 @@ const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.4,.94);comp.addPass(bloom);comp.addPass(new OutputPass());
 const HOME=[-5.6,5.6];
 let makeLion;
-const KIT={Lion:{atk:'Triple_Combo_Attack',fx:'#ffbf49'},Knight:{atk:'1H_Melee_Attack_Chop',fx:'#6fd3ff'},Barbarian:{atk:'2H_Melee_Attack_Chop',fx:'#ff9a2e'},Rogue_Hooded:{atk:'1H_Ranged_Shoot',fx:'#a8ff4d',far:true},Mage:{atk:'Spellcast_Shoot',fx:'#c46bff',far:true}};
+let makeAmethyst;
+const isModel=n=>n==='Lion'||n==='Amethyst';
+const KIT={Lion:{atk:'Triple_Combo_Attack',fx:'#ffbf49'},Amethyst:{atk:'Cast',fx:'#cb7bff',far:true},Barbarian:{atk:'2H_Melee_Attack_Chop',fx:'#ff9a2e'},Rogue_Hooded:{atk:'1H_Ranged_Shoot',fx:'#a8ff4d',far:true},Mage:{atk:'Spellcast_Shoot',fx:'#c46bff',far:true}};
 let actors=[],tweens=[],parts=[],queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0,zoomT=0;
 function play(a,name,once,hold){
  const duration=a.rig.play(name);a.after=once&&!hold?duration:0;return duration
 }
 function make(p,n,look=looks[p]()){
- const rig=n==='Lion'?makeLion(p,...look):createHero(n,...look),o=rig.root;
+ const factory=n==='Lion'?makeLion:n==='Amethyst'?makeAmethyst:null;
+ const rig=factory?factory(p,...look):createHero(n,...look),o=rig.root;
  o.position.set(HOME[p],0,0);o.rotation.y=p?-1.16:1.16;
  return {o,n,kit:KIT[n],rig,dead:false,after:0}
 }
@@ -813,16 +816,16 @@ function circle(x,c,life){[1.1,.75].forEach((r,j)=>{const m=fxm(new THREE.RingGe
 // A distinct wind-up silhouette for each ultimate.
 function herald(hero,x,target,c){
  if(motion.matches)return;
- const knight=hero==='Knight',quake=hero==='Barbarian',rain=hero==='Rogue_Hooded';
- const count=knight?6:quake?8:rain?5:9;
- const geo=knight?new THREE.RingGeometry(.34,.39,6):quake?new THREE.OctahedronGeometry(.16):
+ const crystal=hero==='Amethyst',quake=hero==='Barbarian',rain=hero==='Rogue_Hooded';
+ const count=crystal?6:quake?8:rain?5:9;
+ const geo=crystal?new THREE.RingGeometry(.34,.39,6):quake?new THREE.OctahedronGeometry(.16):
   rain?new THREE.ConeGeometry(.08,.6,5):new THREE.OctahedronGeometry(.12);
  for(let j=0;j<count;j++){
   const a=2*Math.PI*j/count;
-  fxm(j?geo.clone():geo,knight?'#ffc351':quake?'#ff7624':rain?c:'#ff9454',x,1,0,.76,(m,k)=>{
+  fxm(j?geo.clone():geo,crystal?c:quake?'#ff7624':rain?c:'#ff9454',x,1,0,.76,(m,k)=>{
    const pulse=Math.sin(Math.PI*k);
    m.material.opacity=pulse*.85;
-   if(knight)m.position.set(x+.68*Math.cos(a),1.2+.68*Math.sin(a),.64);
+   if(crystal)m.position.set(x+.68*Math.cos(a),1.2+.68*Math.sin(a),.64);
    else if(quake)m.position.set(target+Math.cos(a)*1.3,.12+pulse*.65,Math.sin(a));
    else if(rain)m.position.set(x+(j-2)*.28,1+k*2.6-j*.08,.28);
    else m.position.set(target+Math.cos(a+3*k)*(1.4-k),2.6-k,Math.sin(a+3*k));
@@ -840,12 +843,16 @@ function number(x,text,color='#fff'){const v=new THREE.Vector3(x,2.5,0).project(
 // Chỉ tạo hiệu ứng, không xử lý sát thương ở đây.
 function signature(hero,origin,x,c){
  if(motion.matches)return;
- if(hero==='Knight'){
-  const dome=fxm(new THREE.SphereGeometry(1.54,12,8),c,origin,1.2,0,1.55,(m,k)=>{
-   m.rotation.y=2*k;m.material.opacity=.38*Math.sin(Math.PI*k);
-  });
-  dome.material.wireframe=true;
-  for(const y of [.3,1.1,1.9])ring(origin,y,'#ffe494',1.25,true,.95);
+ if(hero==='Amethyst'){
+  circle(x,c,.7);
+  for(let j=0;j<(lightweight?5:9);j++){
+   const angle=j*2*Math.PI/(lightweight?5:9);
+   fxm(new THREE.OctahedronGeometry(.26),j%2?c:'#ffcf71',x,0,0,.72,(m,k)=>{
+    const r=.52+k;
+    m.position.set(x+r*Math.cos(angle),.15+2.1*Math.sin(Math.PI*k),r*Math.sin(angle));
+    m.scale.y=2.5;m.rotation.z=-.45*Math.cos(angle);m.material.opacity=1-k*k
+   })
+  }
  }else if(hero==='Barbarian'){
   for(let j=0;j<12;j++){
    const angle=j*Math.PI/6;
@@ -915,13 +922,7 @@ function penalty(i,a,info,land,done){
 function attackTrail(a,dir,c){
  if(motion.matches)return;
  const x=a.o.position.x;
- if(a.n==='Knight'){
-  const arc=fxm(new THREE.RingGeometry(.87,.94,28,1,-1.25,2.5),'#ffe799',x+dir*.5,1.15,.45,.32,(m,k)=>{
-   m.rotation.z=(dir<0?Math.PI:0)+dir*(1.35-2.6*k);
-   m.material.opacity=1-k
-  });
-  arc.scale.y=1.25
- }else if(a.n==='Barbarian'){
+ if(a.n==='Barbarian'){
   for(const r of [.72,1.18])ring(x+dir,.09,'#ff9246',r,true,.36)
  }else if(a.n==='Mage'){
   const seal=ring(x+dir*.65,1.22,c,.64,false,.44);
@@ -1016,6 +1017,21 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     });
     return
    }
+   if(a.n==='Amethyst'){
+    play(a,'Cast',true);
+    const gem=fxm(new THREE.OctahedronGeometry(.21),c,HOME[i],1.5,0,.4,(m,k)=>{
+     m.position.copy(a.rig.tip());m.scale.setScalar(k*(u?1.9:1));m.rotation.y=k*5
+    });
+    gem.position.copy(a.rig.tip());
+    wait(.4,()=>{
+     const tip=a.rig.tip();
+     if(u)circle(tx,c,.85);
+     shoot(tip,new THREE.Vector3(tx,1.35,0),c,u?.49:.35,u?2.1:1,false,()=>{
+      hit();wait(.35,back)
+     })
+    });
+    return
+   }
    if(a.kit.far){const d=play(a,a.kit.atk,true);if(a.n==='Mage')circle(HOME[i],c,u?1.3:.7);
     wait(Math.min(d*.4,.4),()=>{
      attackTrail(a,dir,c);
@@ -1027,7 +1043,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
    const run=Math.abs(near-HOME[i]),tIn=Math.max(.3,run/(u?19:13));
    tween(tIn,k=>{const e=k<.5?4*k*k*k:1-(-2*k+2)**3/2;a.o.position.x=HOME[i]+(near-HOME[i])*(.15*k+.85*e);a.o.position.y=u&&!motion.matches?4*k*(1-k)*1.25:0;
      if(Math.random()<.6)fxm(new THREE.IcosahedronGeometry(.09,0),u?c:'#e8d9a8',a.o.position.x,.15+a.o.position.y,Math.random()*.4-.2,.35,(m,q)=>{m.material.opacity=.7*(1-q);m.scale.setScalar(1+q)},u?2:.6)},()=>{
-    const d=play(a,a.kit.atk,true,true);wait(d*.4,()=>{attackTrail(a,dir,c);slash(near+dir*.6,c,dir,u);if(u){slash(near+dir*.6,'#ffffff',-dir,true);if(a.n==='Knight')circle(HOME[i],'#ffe27a',1.5)}
+    const d=play(a,a.kit.atk,true,true);wait(d*.4,()=>{attackTrail(a,dir,c);slash(near+dir*.6,c,dir,u);if(u){slash(near+dir*.6,'#ffffff',-dir,true);}
      hit();wait(d*.4,()=>{const r0=a.o.rotation.y,r1=-dir*Math.PI/2,tOut=Math.max(.4,run/10);play(a,'Running_A');
       tween(.18,k=>a.o.rotation.y=r0+(r1-r0)*k*k*(3-2*k));
       tween(tOut,k=>a.o.position.x=near+(HOME[i]-near)*k*k*(3-2*k),()=>{play(a,'Idle');tween(.22,k=>a.o.rotation.y=r1+(dir*1.16-r1)*k*k*(3-2*k));back()})})})})};
@@ -1064,30 +1080,34 @@ async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha
  sc.add(new THREE.HemisphereLight('#ffffff','#667766',2.4));const l=new THREE.DirectionalLight('#ffffff',1.6);l.position.set(3,5,4);sc.add(l);
  const models=new Map();function portrait(n){const a=make(0,n,[]);models.set(n+"/classic/auto",a);a.o.position.set(0,0,0);a.o.rotation.y=.52;a.rig.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL('image/webp',.88);
   document.querySelectorAll(`.card[data-k="${n}"] img`).forEach(e=>e.src=url);sc.remove(a.o)}
- for(const n in KIT)if(n!=='Lion')portrait(n);
- // Load the optional fighter separately so older choices still work offline.
- const cards=document.querySelectorAll('.card[data-k="Lion"]');
- async function unlockLion(){
-  cards.forEach(b=>{b.disabled=true;b.title='Đang tải Hộ Vệ Sư Tử'});
-  try{
-   const {loadLion}=await import('./lion.js');
-   makeLion=await loadLion();portrait('Lion');
-   cards.forEach(b=>{b.disabled=false;b.title='Chém liên hoàn · Sư Tử Gầm';b.lastChild.textContent=HERO.Lion.ten})
-  }catch(error){
-   console.warn('Hộ Vệ Sư Tử',error);
-   cards.forEach(b=>{b.disabled=false;b.lastChild.textContent='Tải lại Sư Tử';b.title='Thử tải lại'})
+ for(const n in KIT)if(!isModel(n))portrait(n);
+ // Independent downloads keep the other cards usable if one asset fails.
+ for(const n of Object.keys(KIT).filter(isModel)){
+  let ready=false;
+  const cards=document.querySelectorAll('.card[data-k="'+n+'"]');
+  async function unlock(){
+   cards.forEach(b=>{b.disabled=true;b.title='Đang tải '+HERO[n].ten});
+   try{
+    if(n==='Lion')makeLion=await (await import('./lion.js')).loadLion();
+    else makeAmethyst=await (await import('./amethyst.js')).loadAmethyst();
+    portrait(n);ready=true;
+    cards.forEach(b=>{b.disabled=false;b.title=HERO[n].chieu;b.lastChild.textContent=HERO[n].ten})
+   }catch(error){
+    console.warn(HERO[n].ten,error);
+    cards.forEach(b=>{b.disabled=false;b.lastChild.textContent='Tải lại '+HERO[n].ten;b.title='Thử tải lại'})
+   }
   }
+  cards.forEach(b=>b.addEventListener('click',e=>{
+   if(!ready){e.stopImmediatePropagation();unlock()}
+  },true));
+  unlock()
  }
- cards.forEach(b=>b.addEventListener('click',e=>{
-  if(!makeLion){e.stopImmediatePropagation();unlockLion()}
- },true));
- unlockLion();
  const ctx=[0,1].map(i=>document.getElementById('preview'+i).getContext('2d'));
  let last=-1,previous='';
  preview=now=>{
   const keys=pickC.map((n,i)=>{
    const [style,color]=looks[i]();
-   return [n,style,n==='Lion'&&i&&color==='auto'?'Mage':color].join('/')
+   return [n,style,isModel(n)&&i&&color==='auto'?'Mage':color].join('/')
   });
   const key=keys.join('|');
   if(key===previous&&(motion.matches||now-last<50))return;

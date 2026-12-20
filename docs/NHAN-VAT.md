@@ -51,3 +51,9 @@ Mỗi khớp (thân, đầu, áo choàng, tay, chân) đuổi theo tư thế m�
 - Sau khi hiển thị bốn nhân vật cũ, Đấu trí tải `lion.js` và GLB một lần. `SkeletonUtils.clone` (Three.js r160) tách xương và bộ trộn hoạt ảnh cho mỗi đội. Vật liệu được sao chép để đổi màu riêng.
 - Đòn thường dùng Triple_Combo_Attack, với ba nhịp hình ảnh nhưng chỉ nhịp cuối gọi hàm tính hiển thị sát thương. Sư Tử Gầm dùng Skill_03. BeHit_FlyUp và Arise dùng khi bị đánh, Dead dùng khi gục. Vị trí ngang do sân đấu điều khiển để tránh trượt khỏi sân.
 - Kiểm thử bằng cách chọn Lion cho cả hai đội, trả lời đúng ba lần liên tiếp ở chế độ Cơ bản, sau đó trả lời sai. Kiểm tra HP đối phương giảm 15 mỗi lượt, đội trả lời sai mất 5 HP. Đổi nhân vật rồi chơi lại.
+
+## Pháp sư Thạch Anh (Amethyst)
+- Trong Đấu trí, nhân vật này thay Hiệp sĩ. Đội Xanh mặc định chọn Chiến binh để vào trận ngay trong lúc tải các mô hình Meshy. Không xóa tài nguyên Knight của các game khác.
+- Nguồn do thầy cung cấp là Meshy_AI_Amethyst_Arcane_Sorcerer_20261220_animate.glb. Bản amethyst.glb có 34.066 tam giác, giữ Idle, Alert, BeHit_FlyUp, Arise và Dead.
+- amethyst.js điều khiển tay phải khi thi triển phép từ Alert. Nếu thay hoặc đơn giản hóa GLB, xác định lại đỉnh 1226 trên viên đá ở đầu trượng trong tip().
+- Thử chọn cả hai đội, kiểm tra màu áo, đòn thường và Bão Thạch Anh khi đúng ba câu liên tiếp ở chế độ Cơ bản. Mỗi lượt tính sát thương một lần.
