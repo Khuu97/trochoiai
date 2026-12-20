@@ -44,3 +44,10 @@ Hai tầng vòm đá, tầng mái, cờ đỏ nguyệt quế, lư lửa, tàn l�
 
 ## Chuyển động mềm (heroes.js, `settle`)
 Mỗi khớp (thân, đầu, áo choàng, tay, chân) đuổi theo tư thế mục tiêu bằng lò xo giảm chấn nên đổi động tác không bị "bật" mà có đà và nảy nhẹ; áo choàng lò xo yếu hơn nên bay trễ theo thân. Đứng yên có thở, đổi trọng tâm, đầu nghiêng nhẹ. Muốn cứng hay mềm hơn thì đổi hai số `k` (độ cứng) và `c` (giảm chấn) trong mảng `springs`. Trong trận: thời gian chạy tỉ lệ với quãng đường, xoay người có làm mượt, camera trôi rất nhẹ.
+
+## Hộ Vệ Sư Tử (Lion)
+
+- Nguồn là mô hình Meshy do thầy bàn giao trong `Ban_giao_Ho_Ve_Su_Tu.zip`. `lion.glb` là bản rút gọn `knight_meshy_rigged.glb`, giữ nguyên 5 clip. Không dùng bản gốc 10 MB.
+- Sau khi hiển thị bốn nhân vật cũ, Đấu trí tải `lion.js` và GLB một lần. `SkeletonUtils.clone` (Three.js r160) tách xương và bộ trộn hoạt ảnh cho mỗi đội. Vật liệu được sao chép để đổi màu riêng.
+- Đòn thường dùng Triple_Combo_Attack, với ba nhịp hình ảnh nhưng chỉ nhịp cuối gọi hàm tính hiển thị sát thương. Sư Tử Gầm dùng Skill_03. BeHit_FlyUp và Arise dùng khi bị đánh, Dead dùng khi gục. Vị trí ngang do sân đấu điều khiển để tránh trượt khỏi sân.
+- Kiểm thử bằng cách chọn Lion cho cả hai đội, trả lời đúng ba lần liên tiếp ở chế độ Cơ bản, sau đó trả lời sai. Kiểm tra HP đối phương giảm 15 mỗi lượt, đội trả lời sai mất 5 HP. Đổi nhân vật rồi chơi lại.
