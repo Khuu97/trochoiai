@@ -497,7 +497,7 @@ const {mergeGeometries}=await import('three/addons/utils/BufferGeometryUtils.js'
 
 
 const box=document.getElementById('stage'),R=new THREE.WebGLRenderer({antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;box.append(R.domElement);
+R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;box.append(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color('#211845');S.fog=new THREE.Fog('#211845',18,38);
 const cam=new THREE.PerspectiveCamera(32,1,.8,100);
 S.add(new THREE.HemisphereLight('#ffffff','#78668f',2));
@@ -785,9 +785,14 @@ function selectWorld(){
 
 
 
-const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));
+// Keep bloom buffers off devices that only use the direct, antialiased pass.
+let comp;
+function enableBloom(){
+ comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.4,.94);comp.addPass(bloom);comp.addPass(new OutputPass());
+}
 const HOME=[-5.6,5.6];
+let fighterScale=1;
 let makeLion;
 const KIT={Lion:{atk:'Triple_Combo_Attack',fx:'#ffbf49'},Knight:{atk:'1H_Melee_Attack_Chop',fx:'#6fd3ff'},Barbarian:{atk:'2H_Melee_Attack_Chop',fx:'#ff9a2e'},Rogue_Hooded:{atk:'1H_Ranged_Shoot',fx:'#a8ff4d',far:true},Mage:{atk:'Spellcast_Shoot',fx:'#c46bff',far:true}};
 let actors=[],tweens=[],parts=[],queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0,zoomT=0;
@@ -835,7 +840,7 @@ function shoot(from,to,c,dur,size,arrow,done){const geo=arrow?new THREE.ConeGeom
  const orb=new THREE.Mesh(geo,glow(c,1,2.6));S.add(orb);const dir=new THREE.Vector3().subVectors(to,from).normalize();orb.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
  tween(dur,k=>{orb.position.lerpVectors(from,to,k);if(!arrow)orb.rotation.x+=.3;
   fxm(new THREE.IcosahedronGeometry(.13*size,0),c,orb.position.x,orb.position.y+(Math.random()-.5)*.15,orb.position.z,.25,(m,q)=>{m.scale.setScalar(1-q);m.material.opacity=.7*(1-q)},1.5)},()=>{S.remove(orb);orb.geometry.dispose();orb.material.dispose();done()})}
-function number(x,text,color='#fff'){const v=new THREE.Vector3(x,2.5,0).project(cam),g=document.getElementById('game'),r=g.getBoundingClientRect(),e=document.createElement('div');
+function number(x,text,color='#fff'){const v=new THREE.Vector3(x,2.5*fighterScale,0).project(cam),g=document.getElementById('game'),r=g.getBoundingClientRect(),e=document.createElement('div');
  e.className='dmg';e.style.color=color;e.textContent=text;e.style.left=(v.x+1)/2*innerWidth-r.left+'px';e.style.top=Math.max(90,(1-v.y)/2*innerHeight-r.top)+'px';g.append(e);setTimeout(()=>e.remove(),1000)}
 // Chỉ tạo hiệu ứng, không xử lý sát thương ở đây.
 function signature(hero,origin,x,c){
@@ -995,12 +1000,12 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     // The Meshy clip reaches the opponent at 0.72, 1.50 and 2.20 seconds.
     // Three visual contacts, one answer and exactly one HP change.
     play(a,a.kit.atk,true,true);
-    const home=HOME[i],near=tx-dir*1.27;
+    const home=HOME[i],near=tx-dir*1.27*fighterScale;
     a.o.rotation.y=dir*Math.PI/2;
     tween(.39,k=>a.o.position.x=home+(near-home)*k*k*(3-2*k));
     tween(1.26,k=>{
      const t=k*1.26;
-     if(t>=.39)a.o.position.x=near-dir*.43*Math.max(0,1-Math.abs(t-.83)/.31)
+     if(t>=.39)a.o.position.x=near-dir*.43*fighterScale*Math.max(0,1-Math.abs(t-.83)/.31)
     });
     [.72,1.5,2.2].forEach((stamp,index)=>wait(stamp/1.8,()=>{
      slash(tx-dir*.42,c,index===1?-dir:dir,false);
@@ -1022,7 +1027,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
      if(u&&a.n==='Mage'){circle(tx,'#ff7a2e',1.2);shoot(new THREE.Vector3(tx-dir*4,7,0),new THREE.Vector3(tx,1,0),'#ff7a2e',.7,4,false,()=>{hit();wait(.8,back)})}
      else if(u){let n=0;for(let k=0;k<12;k++)wait(k*.06,()=>shoot(new THREE.Vector3(tx-dir*3+Math.random()*1.5,6,Math.random()-.5),new THREE.Vector3(tx+Math.random()-.5,.4+Math.random(),0),c,.3,1,true,()=>{sparks(tx,1,c,5,3);if(++n===12){hit();wait(.6,back)}}))}
      else shoot(new THREE.Vector3(HOME[i]+dir*.7,1.2,0),new THREE.Vector3(tx,1.2,0),c,.28,1,a.n!=='Mage',()=>{hit();wait(.35,back)})});return}
-   const near=tx-dir*1.25;play(a,'Running_A');
+   const near=tx-dir*1.25*fighterScale;play(a,'Running_A');
    if(!motion.matches)ring(HOME[i],.05,c,.85,true,.28);
    const run=Math.abs(near-HOME[i]),tIn=Math.max(.3,run/(u?19:13));
    tween(tIn,k=>{const e=k<.5?4*k*k*k:1-(-2*k+2)**3/2;a.o.position.x=HOME[i]+(near-HOME[i])*(.15*k+.85*e);a.o.position.y=u&&!motion.matches?4*k*(1-k)*1.25:0;
@@ -1041,15 +1046,26 @@ function clear(){
  impactTime=zoom=0;sweep=focus=0;tweens=[];queue=[];busy=false;slow=0;shake=0;zoomT=0;parts.forEach(({m})=>{S.remove(m);m.geometry.dispose();m.material.dispose()});parts=[];
  for(const o of [...S.children])if(o.isMesh&&o.material.blending===THREE.AdditiveBlending)S.remove(o)}
 async function setup(x,y){selectWorld();const g=++gen;clear();actors.forEach(a=>{S.remove(a.o);a.rig.dispose?.()});actors=[];
- const list=await Promise.all([make(0,x),make(1,y)]);if(g!==gen)return;actors=list;list.forEach(a=>S.add(a.o))}
+ const list=await Promise.all([make(0,x),make(1,y)]);if(g!==gen)return;actors=list;list.forEach(a=>{a.o.scale.setScalar(fighterScale);S.add(a.o)})}
 let mode=document.body.classList.contains('play')?'game':'home';
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h);comp.setSize(w,h);cam.aspect=w/h;
+function size(){
+ const w=innerWidth,h=innerHeight;
+ // Never upscale a sub-CSS-resolution canvas. Bound supersampling on large displays.
+ const ratio=Math.max(1,Math.min(Math.max(1.5,devicePixelRatio),2,Math.sqrt(3200000/(w*h))));
+ if(R.getPixelRatio()!==ratio)R.setPixelRatio(ratio);
+ R.setSize(w,h);
+ if(comp){comp.setPixelRatio(ratio);comp.setSize(w,h)}
+ cam.aspect=w/h;
  const dist=Math.max(25,24/cam.aspect);cam.userData={dist};
  // Căn sân đấu vào đúng dải trống giữa thanh máu và khung câu hỏi.
  let y=0;
  if(mode==='game'){
   const top=document.querySelector('.bars').getBoundingClientRect().bottom,bottom=document.getElementById('panels').getBoundingClientRect().top;
   if(bottom>top+80)y=h/2-(top+bottom)/2;
+  // Preserve the wide view and leave room for staffs and jumping attacks.
+  const pxPerUnit=h/(2*dist*Math.tan(19*Math.PI/180));
+  fighterScale=Math.max(1,Math.min(1.35,(bottom-top-42)/(5*pxPerUnit)));
+  actors.forEach(a=>a.o.scale.setScalar(fighterScale));
   document.documentElement.style.setProperty('--hb',(top+6)+'px')
  }
  cam.setViewOffset(w,h,0,y,w,h);cam.updateProjectionMatrix()}
@@ -1059,7 +1075,7 @@ function view(v){mode=v;frames=sample=0;requestAnimationFrame(size)}
 addEventListener('resize',size);new ResizeObserver(size).observe(document.getElementById('panels'));size();
 // ảnh chân dung cho thẻ chọn
 let preview;
-async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(256,256);
+async function portraits(){const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(384,384);
  const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,50);c.position.set(1.7,2.0,5.9);c.lookAt(0,1.3,0);
  sc.add(new THREE.HemisphereLight('#ffffff','#667766',2.4));const l=new THREE.DirectionalLight('#ffffff',1.6);l.position.set(3,5,4);sc.add(l);
  const models=new Map();function portrait(n){const a=make(0,n,[]);models.set(n+"/classic/auto",a);a.o.position.set(0,0,0);a.o.rotation.y=.52;a.rig.update(.5);sc.add(a.o);r.render(sc,c);const url=r.domElement.toDataURL('image/webp',.88);
@@ -1113,7 +1129,11 @@ const clock=new THREE.Clock();
 let sample=0,frames=0,lightweight=true,qualityChecked=false;
 function quality(lite){
  lightweight=lite;
- R.setPixelRatio(lite?.75:Math.min(devicePixelRatio,1.5));
+ if(!lite&&!comp)enableBloom();
+ if(lite&&comp){
+  for(const pass of comp.passes)pass.dispose?.();
+  comp.dispose();comp=null
+ }
  R.shadowMap.enabled=!lite;size()
 }
 quality(true);
@@ -1155,7 +1175,7 @@ R.setAnimationLoop(()=>{if(mode==='end'){clock.getDelta();return}if(mode==='home
  const angle=sweep*.17+.085*beat*impactSide+.16*viewK+(motion.matches?0:.018*Math.sin(seconds*.31));
  const lift=.27+.3*viewK,flat=1-.1*viewK;
  cam.position.set(Math.sin(angle)*d*flat+Math.sin(shake*90)*shake*.38,d*lift+Math.cos(shake*70)*shake*.25,Math.cos(angle)*d*flat);
- cam.lookAt(sweep*.34+impactSide*beat*.42,1.7-.9*viewK+.1*zoom,0);renderArena()});
+ cam.lookAt(sweep*.34+impactSide*beat*.42,1.7+(fighterScale-1)*1.2-.9*viewK+.1*zoom,0);renderArena()});
 window.G={setup,attack,view,refreshPortraits:()=>preview?.(performance.now()),ready:()=>actors.length===2,busy:()=>busy||queue.length>0};
 await setup(...pickC);load.textContent='';
 await portraits();
