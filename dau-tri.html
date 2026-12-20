@@ -497,12 +497,12 @@ const {mergeGeometries}=await import('three/addons/utils/BufferGeometryUtils.js'
 
 
 const box=document.getElementById('stage'),R=new THREE.WebGLRenderer({antialias:true});
-R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;box.append(R.domElement);
+R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;box.append(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color('#211845');S.fog=new THREE.Fog('#211845',18,38);
 const cam=new THREE.PerspectiveCamera(32,1,.8,100);
-S.add(new THREE.HemisphereLight('#ffffff','#78668f',2));
-const sun=new THREE.DirectionalLight('#fff2d6',2);sun.position.set(4,10,7);sun.castShadow=true;
-Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10});sun.shadow.mapSize.set(1024,1024);S.add(sun);
+S.add(new THREE.HemisphereLight('#f3f7ff','#9990b9',1.85));
+const sun=new THREE.DirectionalLight('#fff0d7',2.35);sun.position.set(-4,9,7);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025;sun.shadow.bias=-.00025;S.add(sun);
 const mat=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true});
 function put(geo,c,x,y,z,o={}){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.rotation.set(o.rx||0,o.ry||0,o.rz||0);if(o.s)m.scale.set(...o.s);m.castShadow=!o.flat;m.receiveShadow=true;S.add(m);return m}
 let seed=7;const rnd=(a,b)=>a+(b-a)*((seed=(seed*16807)%2147483647)/2147483647);
@@ -767,16 +767,86 @@ function colosseum(){
  };
  S.add(group);return [group]
 }
+// Bake stone, brass inlays and team light pools once. No extra texture requests.
+function arenaSurface(){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=1024;
+ const ctx=canvas.getContext('2d');
+ ctx.translate(512,512);
+ function pool(x,r,inner,outer){
+  const g=ctx.createRadialGradient(x,0,0,x,0,r);
+  g.addColorStop(0,inner);g.addColorStop(1,outer);
+  ctx.fillStyle=g;ctx.fillRect(-512,-512,1024,1024)
+ }
+ pool(0,510,'#414564','#16182f');
+ pool(-189,176,'#3f9edd88','#386ab000');
+ pool(189,176,'#d54b7680','#a1286200');
+ function arc(r,color,width){
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+  ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke()
+ }
+ for(const radius of [94,180,270,362,456]){
+  arc(radius,'#10152880',2);arc(radius+2,'#a8bffe3a',1);
+  const count=radius<200?12:24;
+  ctx.rotate(Math.PI/count);
+  for(let j=0;j<count;j++){
+   ctx.rotate(Math.PI*2/count);
+   ctx.fillStyle='#11183360';ctx.fillRect(radius+2,0,Math.min(88,radius-8),1.6)
+  }
+ }
+ for(const r of [68,75,402,411])arc(r,'#ddb779',r===68?3:1.6);
+ for(let j=0;j<48;j++){
+  ctx.rotate(Math.PI/24);
+  ctx.fillStyle=j%3?'#988168':'#ffe5a3';
+  ctx.fillRect(69,-1,5,2);
+  if(j%6)continue;
+  const tip=j%12?38:62;
+  for(const sign of [-1,1]){
+   ctx.fillStyle=sign>0?'#ffdfa2':'#95744e';
+   ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(tip,0);ctx.lineTo(13,sign*6);ctx.fill()
+  }
+ }
+ const map=new THREE.CanvasTexture(canvas);
+ map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());
+ return map
+}
+let stoneMap;
+// Reuse two soft contact shadows, including when dynamic shadows are disabled.
+const footShadows=(()=>{
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+ const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(64,64,0,64,64,64);
+ g.addColorStop(0,'#040515');g.addColorStop(.38,'#040515aa');g.addColorStop(1,'#04051500');
+ ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+ const map=new THREE.CanvasTexture(canvas),geo=new THREE.PlaneGeometry(1,1);
+ return [0,1].map(()=>{
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+  m.rotation.x=-Math.PI/2;m.visible=false;S.add(m);return m
+ })
+})();
+function groundActors(){
+ footShadows.forEach((m,i)=>{
+  const actor=actors[i];m.visible=!!actor;
+  if(!actor)return;
+  const {x,y,z}=actor.o.position,h=Math.max(0,y);
+  m.position.set(x,.033,z);
+  m.scale.set((actor.dead?2.8:2.05)*fighterScale,1.25*fighterScale,1);
+  m.material.opacity=(lightweight?.84:.64)/(1+h*2)
+ })
+}
 function selectWorld(){
  const id=document.getElementById('world').value;
  if(!worlds[id])worlds[id]=id==='arena'?colosseum():['grove','dunes'].includes(id)?horizon(id==='grove'):landscape(id==='ice');
  S.fog.near=id==='arena'?34:18;S.fog.far=id==='arena'?125:38;
+ const arena=id==='arena';
+ const map=arena?(stoneMap??=arenaSurface()):null;
+ if(field.material.map!==map){field.material.map=map;field.material.needsUpdate=true}
  const kF=id==='arena'?2:1;
  for(const o of S.children.slice(0,firstWall)){if(!o.isMesh||o.geometry instanceof THREE.PlaneGeometry)continue;
+  if(o!==field)o.visible=!arena;
   const b=o.userData.base||(o.userData.base=[o.position.x,o.position.z]);o.position.x=b[0]*kF;o.position.z=b[1]*kF;o.scale.setScalar(kF)}
  for(const [key,objects] of Object.entries(worlds))for(const obj of objects)obj.visible=key===id;
  const [sky,floor,trim]=({arena:['#0f0b24','#3f3a57','#9f8cff'],grove:['#102e44','#244545','#90ffd5'],dunes:['#a64a51','#774345','#ffcd74'],castle:['#211845','#323553','#a88aff'],ice:['#184477','#285174','#70f5ff'],lava:['#501632','#372132','#ff793d']})[id];
- S.background.set(sky);S.fog.color.set(sky);field.material.color.set(floor);
+ S.background.set(sky);S.fog.color.set(sky);field.material.color.set(arena?0xffffff:floor);
  for(const o of S.children.slice(0,firstWall))if(o.geometry instanceof THREE.RingGeometry)o.material.color.set(trim)
 }
 
@@ -804,6 +874,7 @@ function play(a,name,once,hold){
 function make(p,n,look=looks[p]()){
  const factory=n==='Lion'?makeLion:n==='Amethyst'?makeAmethyst:null;
  const rig=factory?factory(p,...look):createHero(n,...look),o=rig.root;
+ if(factory)o.traverse(m=>{if(m.isSkinnedMesh)m.castShadow=true});
  o.position.set(HOME[p],0,0);o.rotation.y=p?-1.16:1.16;
  return {o,n,kit:KIT[n],rig,dead:false,after:0}
 }
@@ -1255,6 +1326,7 @@ function quality(lite){
 }
 quality(true);
 function renderArena(){
+ groundActors();
  if(mode==='game'&&(!qualityChecked||!lightweight)){
   const now=performance.now();
   if(!sample)sample=now;
