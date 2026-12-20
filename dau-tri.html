@@ -919,8 +919,8 @@ function penalty(i,a,info,land,done){
  wait(.26,()=>{
   number(x,'−'+info.n+' HP','#ffb099');land();
   if(info.kill){
-   a.dead=true;play(a,'Death_A',true,true);
-   wait(.78,()=>{play(actors[1-i],'Cheer');done()})
+   a.dead=true;knockout(x,'#ff865e');play(a,'Death_A',true,true);
+   wait(1.06,()=>{play(actors[1-i],'Cheer');done()})
   }else wait(.82,()=>{play(a,'Idle');done()})
  })
 }
@@ -1004,39 +1004,79 @@ function contactFX(hero,x,dir,ult,c){
   }
  }
 }
+// All offsets finish before the next queued move. Guard still costs HP.
+function recoil(t,dir,info){
+ if(motion.matches)return;
+ const o=t.o,x=o.position.x,yaw=o.rotation.y;
+ const guard=info.guarded&&!info.kill;
+ const distance=guard?.32:info.kill?1.12:info.ult?1.02:.68;
+ const smooth=THREE.MathUtils.smoothstep;
+ tween(.84,k=>{
+  const slide=1-(1-Math.min(1,k/.36))**3;
+  const hold=info.kill?1:1-smooth(k,guard?.32:.54,1);
+  const step=guard?smooth(k,0,.32)*hold:0;
+  o.position.set(x+dir*distance*slide*hold,
+   (guard?.065:info.ult?.25:.14)*Math.sin(Math.PI*Math.min(1,k/.36)),.44*step);
+  o.rotation.y=yaw+dir*.53*step
+ });
+ wait(.31,()=>{
+  ring(o.position.x,.055,guard?'#82edff':'#ffc188',guard?.52:info.ult?1.15:.77,true,.36);
+  if(info.kill)ring(o.position.x,.06,'#ffe8b0',1.74,true,.65)
+ })
+}
+function knockout(x,c){
+ if(motion.matches)return;
+ finale(x,c);
+ slow=.24;
+ // A low crown of fading embers leaves the silhouette and score readable.
+ const count=lightweight?7:15;
+ for(let j=0;j<count;j++){
+  const angle=j*2*Math.PI/count;
+  fxm(new THREE.OctahedronGeometry(.065),j%2?c:'#ffe4a0',x,.1,0,1.12,(m,k)=>{
+   const radius=.55+1.25*(1-(1-k)**3);
+   m.position.set(x+radius*Math.cos(angle),.1+(1+j%4*.28)*Math.sin(k*2.2),radius*Math.sin(angle));
+   m.scale.set(1-k,2*(1-k),1-k);m.material.opacity=1-k
+  })
+ }
+}
 function impact(i,info){const a=actors[i],t=actors[1-i];if(!a||!t)return;const x=t.o.position.x,c=a.kit.fx,u=info.ult;window.sfx&&sfx(u,a.n);
  if(info.block){ring(x,1.2,'#ffe27a',1.8);flash(x,1.2,'#ffe27a',1.1);number(x,'🛡️ Chặn!');if(!t.dead)play(t,'Hit_A',true);return}
- if(u){signature(a.n,HOME[i],x,c);finale(x,c)}
+ if(u){signature(a.n,HOME[i],x,c);if(!info.kill)finale(x,c)}
  contactFX(a.n,x,i?-1:1,u,c);
  flash(x,1.2,c,u?.96:.53);sparks(x,1.2,c,motion.matches?3:lightweight?4:u?16:7,u?7:4);ring(x,1.2,c,u?3:1.4);if(u){ring(x,.06,c,5,true,.8);ring(x,.07,'#ffffff',3.2,true,.5)}
- if(!motion.matches){
-  const distance=u?1.35:.85;
-  tween(.86,k=>{
-   const slide=1-(1-Math.min(1,k/.34))**3;
-   const recover=info.kill?1:.5+.5*Math.cos(Math.PI*Math.max(0,(k-.53)/.47));
-   t.o.position.x=x+(i?-1:1)*distance*slide*recover;
-   t.o.position.y=.19*Math.sin(Math.PI*Math.min(1,k/.34))
-  });
-  wait(.30,()=>ring(t.o.position.x,.06,'#ffc188',u?1.25:.82,true,.38))
- }
- shake=motion.matches?0:(u?.31:.1);slow=motion.matches?0:u?.16:.03;
+ recoil(t,i?-1:1,info);
+ shake=motion.matches?0:info.guarded?.045:u?.19:.09;
+ slow=motion.matches?0:u?.14:.04;
+ if(info.kill)knockout(x,c);
  number(x,(info.guarded?'THỦ · ':'')+'−'+info.n+' HP',info.guarded?'#8aeaff':'#fff');
  tint(t);t.dead=info.kill;
- play(t,info.kill?'Death_A':'Hit_A',true,info.kill)
+ if(info.kill||!info.guarded)play(t,info.kill?'Death_A':'Hit_A',true,info.kill)
 }
 function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();return done()}
  if(info.penalty)return penalty(i,a,info,land,done);
  const dir=i?-1:1,u=info.ult,c=a.kit.fx,tx=HOME[1-i];
  let recovered=false,returned=false;
  const finish=()=>{if(recovered&&returned){if(info.kill)play(a,'Cheer');done()}};
- const hit=()=>{impact(i,info);land();wait(.9,()=>{recovered=true;finish()})};
+ const hit=()=>{impact(i,info);land();wait(info.kill?1.12:.9,()=>{recovered=true;finish()})};
  support(a,i,info);
+ // Shift weight back before release, then follow through in the attack direction.
+ function lean(peak){
+  if(motion.matches)return;
+  const smooth=THREE.MathUtils.smoothstep;
+  tween(peak+.32,k=>{
+   const time=k*(peak+.32);
+   const pull=Math.sin(Math.PI*Math.min(1,time/(peak*.73)));
+   const thrust=smooth(time,peak*.55,peak)*(1-smooth(time,peak,peak+.32));
+   a.o.position.x=HOME[i]+dir*(.23*thrust-.12*pull);
+   a.o.rotation.y=dir*(1.16-.13*pull+.08*thrust)
+  })
+ }
  focus=motion.matches?0:dir*(u?-1:.32);
  const back=()=>{focus=0;play(a,'Idle');returned=true;finish()};
  const go=()=>{
    if(a.n==='Lion'){
     if(u){
-     play(a,'Skill_03',true,true);
+     play(a,'Skill_03',true,true);lean(.48);
      wait(.48,()=>{
       for(const delay of [0,.1,.2])wait(delay,()=>{
        const wave=ring(HOME[i],1.32,c,1.42,false,.46);
@@ -1072,7 +1112,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     return
    }
    if(a.n==='Amethyst'){
-    play(a,'Cast',true);
+    play(a,'Cast',true);lean(.4);
     const gem=fxm(new THREE.OctahedronGeometry(.21),c,HOME[i],1.5,0,.4,(m,k)=>{
      m.position.copy(a.rig.tip());m.scale.setScalar(k*(u?1.9:1));m.rotation.y=k*5
     });
@@ -1094,7 +1134,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     });
     return
    }
-   if(a.kit.far){const d=play(a,a.kit.atk,true);if(a.n==='Mage')circle(HOME[i],c,u?1.3:.7);
+   if(a.kit.far){const d=play(a,a.kit.atk,true);lean(Math.min(d*.4,.4));if(a.n==='Mage')circle(HOME[i],c,u?1.3:.7);
     wait(Math.min(d*.4,.4),()=>{
      attackTrail(a,dir,c);
      if(u&&a.n==='Mage'){circle(tx,'#ff7a2e',1.2);shoot(new THREE.Vector3(tx-dir*4,7,0),new THREE.Vector3(tx,1,0),'#ff7a2e',.7,4,false,()=>{hit();wait(.8,back)})}

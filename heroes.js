@@ -281,6 +281,9 @@ export function createHero(id,outfit="classic",hue="auto"){
   const hurt=action==='Hit_A',defeat=action==='Death_A';
   const kneel=action==='Kneel'?down*recover*(reduced.matches?.38:1):0;
   const fall=defeat?smooth(t/.72):hurt?down*recover*(reduced.matches?.19:1):0;
+  // Roll onto the free arm, tuck a knee and transfer weight back to the feet.
+  const brace=hurt&&!reduced.matches?pulse(t,.38,.61,.83):0;
+  const push=hurt&&!reduced.matches?pulse(t,.58,.78,.96):0;
   const hit=hurt?pulse(t,0,.16,.47):0;
   const cheer=action==='Cheer'?1:0,attack=/Attack|Shoot/.test(action)?Math.sin(Math.PI*Math.min(1,t*1.18)):0;
   const active=/Attack|Shoot/.test(action)&&!reduced.matches;
@@ -290,14 +293,14 @@ export function createHero(id,outfit="classic",hue="auto"){
   body.position.z=active?(heavy?.21:.14)*(strike-wind):-.36*fall+.1*kneel;
   body.rotation.y=archer?-.65*wind+.24*strike:heavy?.55*wind-.63*strike:mage?.32*attack:.43*wind-.37*strike;
   head.rotation.y=-body.rotation.y*.65;
-  body.position.y=(active?rise:0)+HIP+.021*idle+.075*Math.abs(run)+cheer*.16*Math.abs(idle)-fall*.13-.22*kneel;
-  body.rotation.x=-fall*1.46-hit*.23+.86*kneel+attack*.21+.1*Math.abs(run);
+  body.position.y=(active?rise:0)+HIP+.021*idle+.075*Math.abs(run)+cheer*.16*Math.abs(idle)-fall*.13-.22*kneel-.28*fall-.1*push;
+  body.rotation.x=.36*push-fall*1.46-hit*.23+.86*kneel+attack*.21+.1*Math.abs(run);
   body.rotation.x+=heavy?.38*strike-.3*wind:mage?-.23*strike:.12*strike;
   cape.rotation.x=.22+.13*Math.abs(run)+.085*idle+.48*strike;
-  head.rotation.x=.045*idle-.16*attack+.42*kneel+.17*fall;
+  head.rotation.x=.22*brace+.045*idle-.16*attack+.42*kneel+.17*fall;
   // Sống động khi đứng yên: thở, đổi trọng tâm, đầu nghiêng nhẹ.
   const calm=(action==='Idle'?1:.25)*(reduced.matches?0:1);
-  body.rotation.z=calm*.028*Math.sin(time*1.55);
+  body.rotation.z=.31*brace+calm*.028*Math.sin(time*1.55);
   body.position.x=calm*.018*Math.sin(time*1.55+1);
   head.rotation.z=-calm*.035*Math.sin(time*1.55+.8);
   head.rotation.y+=calm*.07*Math.sin(time*.9);
@@ -311,9 +314,9 @@ export function createHero(id,outfit="classic",hue="auto"){
     else if(heavy){a.rotation.x=-.45-2.37*wind-.82*strike;a.rotation.z+=s*.33*wind}
     else a.rotation.x=-.45-(i?1.25*strike:1.05*wind+.55*strike)
    }else a.rotation.y=0;
-   a.rotation.x+=kneel*(i?-.56:.41)-fall*.35;
-   a.rotation.z+=s*(kneel*.18+fall*.65);
-   legs[i].rotation.x=-s*(.14+run*.86+.28*wind+.18*strike)+fall*.23+kneel*(i?.38:-1.72)
+   a.rotation.x+=(i?1.48*brace:.48*push)+kneel*(i?-.56:.41)-fall*.35;
+   a.rotation.z+=s*((i?-.48:.17)*brace+kneel*.18+fall*.65);
+   legs[i].rotation.x=-s*(.14+run*.86+.28*wind+.18*strike)+fall*.23+push*(i?.32:-.66)+kneel*(i?.38:-1.72)
   })
  }
  // Lò xo giảm chấn: khớp đuổi theo tư thế mục tiêu, có đà và nảy nhẹ (không bật tức thì).
