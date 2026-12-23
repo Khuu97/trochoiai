@@ -196,22 +196,17 @@ function silence(background){
 }
 function tone(f,d=.18,type='triangle',v=.05){note(f,d,type,v,0,false,f*.6)}
 function chime(notes){notes.forEach((f,i)=>note(f,.36,'sine',.05,i*.105))}
-// Frequency sweeps follow animation events rather than a fixed wall-clock sequence.
-const skillSound={
- Amethyst:[[440,1320,.55],[880,1760,.28],[1568,784,.42]],
- Viking:[[95,240,.55],[480,85,.28],[165,32,.65]],
- Lion:[[86,155,.55],[180,52,.47],[110,38,.54]],
-
-};
-window.skillCue=(hero,phase)=>{
- const [f,to,d]=skillSound[hero][phase];
- note(f,d,hero==='Amethyst'?'sine':'triangle',phase===2?.09:.055,0,false,to);
- if(phase===2)note(f*1.5,d*.72,'sine',.035,.045,false,to*.75)
-};
-window.sfx=(ult,hero)=>{
- if(ult)window.skillCue(hero,2);
- else tone(220,.16,'triangle',.085)
-};
+// Âm thanh chiêu thức nằm trong skill-audio.js; bám theo mốc hoạt ảnh.
+let skillAudio,cueFn;
+import('./skill-audio.js').then(m=>skillAudio=m.createSkillAudio).catch(console.warn);
+function readyAudio(){
+ if(!skillAudio||!unlockAudio())return false;
+ cueFn??=skillAudio(ac,ac.destination,src=>{src.background=false;voices.add(src);src.onended=()=>{voices.delete(src);src.disconnect()}});
+ return true
+}
+// Giải mã sẵn ngay từ lần bấm đầu tiên để đòn đầu không bị mất tiếng.
+addEventListener('pointerdown',readyAudio);
+window.skillCue=(hero,name)=>{if(sound&&!document.hidden&&readyAudio())cueFn(hero,name)};
 // Nhạc nền gốc: mỗi ô nhịp gồm 8 phách nhỏ.
 function beat(){
  const j=beatIndex++%32,root=[146.83,116.54,174.61,130.81][j>>3];
@@ -900,7 +895,7 @@ let fighterScale=1;
 let makeLion,makeViking;
 let makeAmethyst;
 const KIT={Viking:{atk:'Attack',fx:'#69dbff'},Lion:{atk:'Triple_Combo_Attack',fx:'#ffbf49'},Amethyst:{atk:'Cast',fx:'#cb7bff'}};
-let actors=[],tweens=[],parts=[],queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0,zoomT=0;
+let actors=[],tweens=[],parts=[],stop=0,queue=[],busy=false,shake=0,gen=0,slow=0,zoom=0,zoomT=0;
 function play(a,name,once,hold){
  const duration=a.rig.play(name);a.after=once&&!hold?duration:0;return duration
 }
@@ -914,6 +909,8 @@ function make(p,n,look=looks[p]()){
 const tween=(dur,fn,done)=>tweens.push({t:0,dur,fn,done,g:gen});
 const wait=(d,f)=>tween(d,()=>{},f);
 // hiệu ứng
+const {createSkillFx}=await import('./skill-fx.js');
+const fx=createSkillFx({THREE,S,parts:{push:p=>parts.push(p)},lite:()=>lightweight,wait});
 const glow=(c,op=1,boost=1.8)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(boost),transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
 function fxm(geo,c,x,y,z,life,upd,boost){const m=new THREE.Mesh(geo,glow(c,1,boost));m.position.set(x,y,z);S.add(m);parts.push({m,t:0,life,upd});return m}
 function sparks(x,y,c,n,pow){for(let i=0;i<n;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.2,Math.random()-.5).normalize().multiplyScalar(pow*(.4+Math.random()));
@@ -922,22 +919,6 @@ const ring=(x,y,c,size,flatR,life=.45)=>{const m=fxm(new THREE.RingGeometry(.82,
 const slash=(x,c,dir,big)=>{const m=fxm(new THREE.RingGeometry(.65,1.15,32,1,-1.2,2.4),c,x,1.3,.5,.28,(m,k)=>{m.rotation.z=dir*(1.1-2.4*k)+(dir<0?Math.PI:0);m.scale.setScalar((big?1.7:1)*(.8+k*.5));m.material.opacity=1-k*k},2.5);return m};
 const flash=(x,y,c,s)=>fxm(new THREE.IcosahedronGeometry(1,1),c,x,y,.2,.22,(m,k)=>{m.scale.setScalar(s*(.3+k));m.material.opacity=.8*(1-k)});
 function circle(x,c,life){[1.1,.75].forEach((r,j)=>{const m=fxm(new THREE.RingGeometry(r-.07,r,j?6:40),c,x,.05+j*.01,0,life,(m,k)=>{m.rotation.z+=(j?-4:3)*.016;m.material.opacity=Math.min(1,(1-k)*3)},1.6);m.rotation.x=-Math.PI/2})}
-// A shared soft glow also works on devices without bloom.
-const auraMap=(()=>{
- const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
- const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(64,64,0,64,64,64);
- for(const [r,a] of [[0,1],[.22,.55],[.55,.16],[1,0]])g.addColorStop(r,'rgba(255,255,255,'+a+')');
- ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
- return new THREE.CanvasTexture(canvas)
-})();
-function aura(x,c,life,size){
- if(motion.matches)return;
- const m=fxm(new THREE.PlaneGeometry(size,size),c,x,1.32,-.52,life,(o,k)=>{
-  o.material.opacity=.66*Math.sin(Math.PI*Math.sqrt(k));
-  o.scale.setScalar(.48+.6*k)
- },1);
- m.material.map=auraMap
-}
 function flight(hero,from,to,life,c){
  if(motion.matches)return;
  const ice=hero==='Amethyst',count=lightweight?3:6;
@@ -958,71 +939,13 @@ function flight(hero,from,to,life,c){
  }
 }
 
-// A distinct wind-up silhouette for each ultimate.
-function herald(hero,x,target,c){
- if(motion.matches)return;
- if(hero==='Viking'){
-  for(let j=-1;j<=1;j++){
-   fxm(new THREE.OctahedronGeometry(.14),c,x,.1,0,.7,(m,k)=>{
-    m.position.set(x+j*(1-k)*1.3,.12+2.85*k,.4);
-    m.scale.y=2.8;m.material.opacity=Math.sin(Math.PI*k)
-   })
-  }
-  return
- }
- if(hero==='Lion'){
-  for(let j=0;j<3;j++){
-   const m=ring(x,.07,c,1.1+j*.44,true,.7);
-   m.position.z=0
-  }
-  return
- }
- const count=6,geo=new THREE.RingGeometry(.34,.39,6);
- for(let j=0;j<count;j++){
-  const a=2*Math.PI*j/count;
-  fxm(j?geo.clone():geo,c,x,1,0,.76,(m,k)=>{
-   const pulse=Math.sin(Math.PI*k);
-   m.material.opacity=pulse*.85;
-   m.position.set(x+.68*Math.cos(a),1.2+.68*Math.sin(a),.64);
-
-   m.scale.setScalar(.25+.75*pulse)
-  })
- }
-}
-function charge(x,c){for(let i=0;i<26;i++){const a=Math.random()*6.28,r=.5+Math.random(),y0=Math.random()*.4;fxm(new THREE.OctahedronGeometry(.06),c,x,y0,0,.7,(m,k)=>{m.position.set(x+Math.cos(a+k*5)*r*(1-k),y0+k*2.2,Math.sin(a+k*5)*r*(1-k));m.material.opacity=1-k*.5})}}
 function shoot(from,to,c,dur,size,arrow,done){const geo=arrow?new THREE.ConeGeometry(.1*size,.9*size,5):new THREE.IcosahedronGeometry(.22*size,1);
  const orb=new THREE.Mesh(geo,glow(c,1,2.6));S.add(orb);const dir=new THREE.Vector3().subVectors(to,from).normalize();orb.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
  tween(dur,k=>{orb.position.lerpVectors(from,to,k);if(!arrow)orb.rotation.x+=.3;
   fxm(new THREE.IcosahedronGeometry(.13*size,0),c,orb.position.x,orb.position.y+(Math.random()-.5)*.15,orb.position.z,.25,(m,q)=>{m.scale.setScalar(1-q);m.material.opacity=.7*(1-q)},1.5)},()=>{S.remove(orb);orb.geometry.dispose();orb.material.dispose();done()})}
 function number(x,text,color='#fff'){const v=new THREE.Vector3(x,2.5*fighterScale,0).project(cam),g=document.getElementById('game'),r=g.getBoundingClientRect(),e=document.createElement('div');
  e.className='dmg';e.style.color=color;e.textContent=text;e.style.left=(v.x+1)/2*innerWidth-r.left+'px';e.style.top=Math.max(90,(1-v.y)/2*innerHeight-r.top)+'px';g.append(e);setTimeout(()=>e.remove(),1000)}
-// Chỉ tạo hiệu ứng, không xử lý sát thương ở đây.
-function signature(hero,origin,x,c){
- if(motion.matches)return;
- aura(x,c,.62,6);
- if(hero==='Lion'){
-  const dir=Math.sign(x-origin);
-  for(let j=-1;j<=1;j++){
-   fxm(new THREE.RingGeometry(1.85,1.95,32,1,-.78,1.56),j?'#ffab27':'#fff5bb',x,1.4,.85,.56,(m,k)=>{
-    m.rotation.z=dir*.72;
-    m.position.set(x+dir*(j*.4-1.28+.55*k),1.4-1.25+1.2*k,.85);
-    m.material.opacity=1-k*k
-   })
-  }
- }else if(hero==='Amethyst'){
-  circle(x,c,.7);
-  for(let j=0;j<(lightweight?5:9);j++){
-   const angle=j*2*Math.PI/(lightweight?5:9);
-   fxm(new THREE.OctahedronGeometry(.26),j%2?c:'#ffcf71',x,0,0,.72,(m,k)=>{
-    const r=.52+k;
-    m.position.set(x+r*Math.cos(angle),.15+2.1*Math.sin(Math.PI*k),r*Math.sin(angle));
-    m.scale.y=2.5;m.rotation.z=-.45*Math.cos(angle);m.material.opacity=1-k*k
-   })
-  }
-
- }
-}
-let sweep=0,focus=0,impactTime=0,impactSide=0;
+let sweep=0,focus=0,aim=0,aimT=0,impactTime=0,impactSide=0;
 // Góc nhìn: 0 = ngang rộng (thấy cả khán đài), 1 = trên cao nhìn chéo xuống.
 let viewMode=0,viewK=0;try{viewMode=+localStorage.getItem('tcai_duel_view')||0}catch{}
 const bView=document.getElementById('bView');
@@ -1149,13 +1072,13 @@ function knockout(x,c){
   })
  }
 }
-function impact(i,info){const a=actors[i],t=actors[1-i];if(!a||!t)return;const x=t.o.position.x,c=a.kit.fx,u=info.ult;window.sfx&&sfx(u,a.n);
+function impact(i,info){const a=actors[i],t=actors[1-i];if(!a||!t)return;const x=t.o.position.x,c=a.kit.fx,u=info.ult;window.skillCue(a.n,u?'impact':'hit');
  if(info.block){ring(x,1.2,'#ffe27a',1.8);flash(x,1.2,'#ffe27a',1.1);number(x,'🛡️ Chặn!');if(!t.dead)play(t,'Hit_A',true);return}
- if(u){signature(a.n,HOME[i],x,c);if(!info.kill)finale(x,c)}
+ if(!motion.matches){fx.impact(a.n,x,i?-1:1,u);if(u){stop=.11;if(!info.kill)finale(x,c)}}
  contactFX(a.n,x,i?-1:1,u,c);
  flash(x,1.2,c,u?.96:.53);sparks(x,1.2,c,motion.matches?3:lightweight?4:u?16:7,u?7:4);ring(x,1.2,c,u?3:1.4);if(u){ring(x,.06,c,5,true,.8);ring(x,.07,'#ffffff',3.2,true,.5)}
  recoil(t,i?-1:1,info);
- shake=motion.matches?0:info.guarded?.045:u?.19:.09;
+ shake=motion.matches?0:info.guarded?.045:u?.55:.12;
  slow=motion.matches?0:u?.14:.04;
  if(info.kill)knockout(x,c);
  number(x,(info.guarded?'THỦ · ':'')+'−'+info.n+' HP',info.guarded?'#8aeaff':'#fff');
@@ -1182,7 +1105,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
   })
  }
  focus=motion.matches?0:dir*(u?-1:.32);
- const back=()=>{focus=0;play(a,'Idle');returned=true;finish()};
+ const back=()=>{focus=0;zoomT=0;aimT=0;play(a,'Idle');returned=true;finish()};
  const go=()=>{
    if(a.n==='Viking'){
     const home=HOME[i],near=tx-dir*1.48*fighterScale;
@@ -1193,7 +1116,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     },()=>{
      const duration=play(a,a.kit.atk,true,true);
      // The axe reaches the target at 1.1 s of the 2.8 s source clip.
-     if(u)wait(duration*.29,()=>window.skillCue(a.n,1));
+     wait(duration*(u?.27:.31),()=>{window.skillCue(a.n,u?'release':'swing');if(u&&!motion.matches)fx.release(a.n,near,tx,dir)});
      wait(duration*(1.1/2.8),hit);
      wait(duration*.91,()=>{
       play(a,'Idle');
@@ -1210,7 +1133,8 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     if(u){
      play(a,'Skill_03',true,true);lean(.48);
      wait(.48,()=>{
-      window.skillCue(a.n,1);
+      window.skillCue(a.n,'release');
+      if(!motion.matches)fx.release(a.n,HOME[i],tx,dir);
       for(const delay of [0,.1,.2])wait(delay,()=>{
        const wave=ring(HOME[i],1.32,c,1.42,false,.46);
        wave.rotation.y=1.14;
@@ -1233,6 +1157,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     [.72,1.5,2.2].forEach((stamp,index)=>wait(stamp/1.8,()=>{
      slash(tx-dir*.42,c,index===1?-dir:dir,false);
      if(index===2){hit();return}
+     window.skillCue(a.n,'claw');
      if(!motion.matches){sparks(tx-dir*.3,1.25,c,lightweight?4:9,2);flash(tx,1.25,c,.36)}
     }));
     wait(1.44,()=>{
@@ -1245,7 +1170,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     return
    }
    if(a.n==='Amethyst'){
-    play(a,'Cast',true);lean(.4);
+    play(a,'Cast',true);lean(.4);if(!u)window.skillCue(a.n,'swing');
     const gem=fxm(new THREE.OctahedronGeometry(.21),c,HOME[i],1.5,0,.4,(m,k)=>{
      m.position.copy(a.rig.tip());m.scale.setScalar(k*(u?1.9:1));m.rotation.y=k*5
     });
@@ -1261,7 +1186,7 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     wait(.4,()=>{
      const tip=a.rig.tip();
      if(u){
-      window.skillCue(a.n,1);circle(tx,c,.85);
+      window.skillCue(a.n,'release');circle(tx,c,.85);if(!motion.matches)fx.release(a.n,HOME[i],tx,dir);
       flight(a.n,tip,new THREE.Vector3(tx,1.35,0),.49,c)
      }
      shoot(tip,new THREE.Vector3(tx,1.35,0),c,u?.49:.35,u?2.1:1,false,()=>{
@@ -1271,14 +1196,15 @@ function perform({i,info,land},done){const a=actors[i];if(!a||a.dead){land();ret
     return
    }
  };
- if(u){herald(a.n,HOME[i],tx,c);const b=document.getElementById('banner');b.textContent=info.name+'!';b.classList.remove('on');void b.offsetWidth;b.classList.add('on');if(!motion.matches&&!lightweight)charge(HOME[i],c);circle(HOME[i],c,1.2);zoomT=motion.matches?0:1;window.skillCue(a.n,0);aura(HOME[i],c,.72,4.5);b.style.color=c;wait(.7,()=>{zoomT=0;go()})}else go()}
+ if(u){if(!motion.matches)fx.charge(a.n,HOME[i]);const b=document.getElementById('banner');b.textContent=info.name+'!';b.classList.remove('on');void b.offsetWidth;b.classList.add('on');zoomT=motion.matches?0:1;aimT=motion.matches?0:HOME[i]*.5;window.skillCue(a.n,'charge');b.style.color=c;wait(.7,()=>{aimT=motion.matches?0:tx*.4;go()})}else go()}
 function pump(){if(busy||!queue.length)return;busy=true;perform(queue.shift(),()=>{busy=false;pump()})}
 function attack(i,info,land){queue.push({i,info,land});pump()}
 function clear(){
+ stop=0;fx.reset();
  document.querySelectorAll('.dmg').forEach(el=>el.remove());
  const banner=document.getElementById('banner');
  banner.classList.remove('on');banner.textContent='';
- impactTime=zoom=0;sweep=focus=0;tweens=[];queue=[];busy=false;slow=0;shake=0;zoomT=0;parts.forEach(({m})=>{S.remove(m);m.geometry.dispose();m.material.dispose()});parts=[];
+ impactTime=zoom=0;sweep=focus=aim=aimT=0;tweens=[];queue=[];busy=false;slow=0;shake=0;zoomT=0;parts.forEach(({m})=>{S.remove(m);m.geometry.dispose();m.material.dispose()});parts=[];
  for(const o of [...S.children])if(o.isMesh&&o.material.blending===THREE.AdditiveBlending)S.remove(o)}
 async function setup(x,y){selectWorld();const g=++gen;clear();actors.forEach(a=>{S.remove(a.o);a.rig.dispose?.()});actors=[];
  const list=await Promise.all([make(0,x),make(1,y)]);if(g!==gen)return;actors=list;list.forEach(a=>{a.o.scale.setScalar(fighterScale);S.add(a.o)})}
@@ -1409,20 +1335,23 @@ R.setAnimationLoop(()=>{if(mode==='end'){clock.getDelta();return}if(mode==='home
  const arenaW=worlds.arena?.[0];if(arenaW?.visible&&!motion.matches)arenaW.userData.tick(dt);
  flames.forEach((m,i)=>{m.scale.y=1.85+(motion.matches?0:.36*Math.sin(seconds*11+i*5));m.rotation.z=.2*(i%3-1)});
  const real=dt;dt*=Math.min(2.6,1+queue.length*.55);if(slow>0){slow-=real;dt*=.25}
+ // Khựng hình rất ngắn lúc trúng tuyệt chiêu.
+ if(stop>0){stop-=real;dt*=.04}
  actors.forEach(a=>{a.rig.update(dt);if(a.after>0&&(a.after-=dt)<=0)play(a,'Idle')});
  for(const t of [...tweens]){if(t.g!==gen||!tweens.includes(t))continue;t.t+=dt;const k=Math.min(1,t.t/t.dur);t.fn(k);if(k===1){tweens.splice(tweens.indexOf(t),1);t.done&&t.done()}}
  parts=parts.filter(p=>{p.t+=dt;const k=Math.min(1,p.t/p.life);p.upd(p.m,k,dt);if(k<1)return true;S.remove(p.m);p.m.geometry.dispose();p.m.material.dispose();return false});
- shake=Math.max(0,shake-real);zoom+=(zoomT-zoom)*Math.min(1,real*6);
+ shake=Math.max(0,shake-real);zoom+=(zoomT-zoom)*Math.min(1,real*5);
+ aim+=(aimT-aim)*(1-Math.exp(-5*real));
  sweep+=(focus-sweep)*(1-Math.exp(-6*real));
  impactTime=Math.max(0,impactTime-real);
  const beat=motion.matches?0:Math.sin(Math.PI*impactTime/.56)**2;
  viewK+=(viewMode-viewK)*(1-Math.exp(-3*real));
  const fov=38;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
- const d=cam.userData.dist*(1.02+.12*viewK)*(1-.06*zoom-.025*beat);
+ const d=cam.userData.dist*(1.02+.12*viewK)*(1-.24*zoom-.025*beat);
  const angle=sweep*.17+.085*beat*impactSide+.16*viewK+(motion.matches?0:.018*Math.sin(seconds*.31));
  const lift=.27+.3*viewK,flat=1-.1*viewK;
- cam.position.set(Math.sin(angle)*d*flat+Math.sin(shake*90)*shake*.38,d*lift+Math.cos(shake*70)*shake*.25,Math.cos(angle)*d*flat);
- cam.lookAt(sweep*.34+impactSide*beat*.42,1.7+(fighterScale-1)*1.2-.9*viewK+.1*zoom,0);renderArena()});
+ cam.position.set(aim+Math.sin(angle)*d*flat+Math.sin(shake*90)*shake*.38,d*lift+Math.cos(shake*70)*shake*.25,Math.cos(angle)*d*flat);
+ cam.lookAt(aim+sweep*.34+impactSide*beat*.42,1.7+(fighterScale-1)*1.2-.9*viewK+.1*zoom,0);renderArena()});
 window.G={setup,attack,view,refreshPortraits:()=>preview?.(performance.now()),ready:()=>actors.length===2,busy:()=>busy||queue.length>0};
 
 await portraits();
