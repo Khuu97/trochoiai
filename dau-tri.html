@@ -24,7 +24,7 @@ header button{font-size:.85rem;padding:.3em .6em}
 #stage{position:fixed;inset:0;z-index:-1;background:#211845}
 #stage canvas{display:block}
 </style>
-<header><h1>ĐẤU TRÍ 1 VS 1</h1><div><button id="bHome">Chọn nhân vật</button> <button id="bView" title="Đổi góc nhìn sân đấu">Góc nhìn: Ngang</button> <button id="bSound">Hiệu ứng</button> <button id="bMusic" title="Nhạc nền trong trận">Nhạc</button> <button id="bFull">⛶ Toàn màn</button></div></header>
+<header><h1>ĐẤU TRÍ 1 VS 1</h1><button id="bMenu" aria-label="Tuỳ chọn trận đấu" aria-expanded="false">☰</button><div id="tools"><button id="bHome">Chọn nhân vật</button> <button id="bView" title="Đổi góc nhìn sân đấu">Góc nhìn: Ngang</button> <button id="bSound">Hiệu ứng</button> <button id="bMusic" title="Nhạc nền trong trận">Nhạc</button> <button id="bFull">⛶ Toàn màn</button> <button id="bAll" hidden>← Tất cả game</button></div></header>
 <div id="stage"></div>
 
 <style>
@@ -227,7 +227,13 @@ $('bSound').onclick=()=>{sound=!sound;audioButtons();if(sound)chime([440,660]);e
 $('bMusic').onclick=()=>{music=!music;audioButtons();updateTrack()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)silence(false);updateTrack()});
 audioButtons();
-function show(id){window.scrollTo(0,0);['home','game','end'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.toggle('play',id==='game');window.G&&G.view(id)}
+// Khi nằm trong cổng game: ẩn thanh của cổng trong lúc đấu, nút quay về nằm trong ☰.
+const host=(()=>{try{return parent!==window&&parent.document.body?parent:null}catch{return null}})();
+function menuOpen(open){document.querySelector('header').classList.toggle('open',open);$('bMenu').setAttribute('aria-expanded',open)}
+$('bMenu').onclick=e=>{e.stopPropagation();menuOpen(!document.querySelector('header').classList.contains('open'))};
+addEventListener('pointerdown',e=>{if(!e.target.closest('header'))menuOpen(false)});
+if(host){document.body.classList.add('embed');$('bAll').hidden=false;$('bAll').onclick=()=>host.location.hash='menu'}
+function show(id){window.scrollTo(0,0);menuOpen(false);host?.document.body.classList.toggle('dueling',id==='game');['home','game','end'].forEach(x=>$(x).classList.toggle('hide',x!==id));document.body.classList.toggle('play',id==='game');window.G&&G.view(id)}
 
 [0,1].forEach(p=>Object.entries(HERO).forEach(([k,h])=>{const b=document.createElement('button');b.className='card';b.dataset.k=k;b.disabled=true;b.innerHTML=`<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">${h.ten}`;b.onclick=()=>{pickC[p]=k;info(p);syncModes()};$('k'+p).append(b)}));
 function info(p){const h=HERO[pickC[p]];[...$('k'+p).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pickC[p]));
@@ -1227,7 +1233,8 @@ function size(){
   const pxPerUnit=h/(2*dist*Math.tan(19*Math.PI/180));
   fighterScale=Math.max(1,Math.min(1.35,(bottom-top-42)/(5*pxPerUnit)));
   actors.forEach(a=>a.o.scale.setScalar(fighterScale));
-  document.documentElement.style.setProperty('--hb',(top+6)+'px')
+  document.documentElement.style.setProperty('--hb',(top+6)+'px');
+  document.documentElement.style.setProperty('--tb',(document.getElementById('time').getBoundingClientRect().bottom+5)+'px')
  }
  cam.setViewOffset(w,h,0,y,w,h);cam.updateProjectionMatrix()}
 new ResizeObserver(()=>{if(mode==='game')size()}).observe(document.getElementById('panels'));
@@ -1500,10 +1507,15 @@ header h1{color:#ffe1a1;letter-spacing:.05em}
 @media(max-width:620px){#score{font-size:13px;gap:5px}#end .go{font-size:15px}}
 
 /* Chế độ chơi: nhường tối đa chỗ cho sân đấu (cỡ chữ tính theo chiều cao để màn rộng không phình khung) */
-body.play header{position:fixed;top:var(--hb,64px);right:6px;left:auto;width:auto;height:auto;padding:0;background:none;border:0;z-index:5}
+#bMenu{display:none}
+body:not(.play) #bAll,body:not(.play) #bView,body.embed:not(.play) #bFull{display:none}
+/* Trong trận chỉ còn một nút ☰ nằm ngay dưới đồng hồ; bấm mới mở các tuỳ chọn. */
+body.play header{position:fixed;top:var(--tb,60px);left:50%;right:auto;transform:translateX(-50%);width:auto;height:auto;padding:0;background:none;border:0;z-index:5;flex-direction:column;align-items:center;gap:4px}
 body.play header h1{display:none}
-body.play header>div{display:flex;gap:4px}
-body.play header button{font-size:clamp(.7rem,1.7vh,.85rem);padding:.28em .6em;background:#0b1026d9;backdrop-filter:blur(4px)}
+body.play #bMenu{display:block;font-size:1rem;line-height:1;padding:.3em .9em;background:#0b1026d9;border-radius:999px}
+body.play #tools{display:none}
+body.play header.open #tools{display:flex;flex-direction:column;gap:4px;width:max-content;padding:8px;background:#0b1026f2;border:1px solid #6a55b0;border-radius:14px;box-shadow:0 10px 30px #0008}
+body.play #tools button{font-size:clamp(.85rem,2vh,1rem);padding:.45em 1em;text-align:left}
 body.play #game{height:100vh;height:100dvh;padding-top:6px;padding-bottom:6px}
 body.play .bar{padding:3px 12px;font-size:clamp(.8rem,2vh,1rem)}
 body.play .hp{height:11px;margin:3px 0}

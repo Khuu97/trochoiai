@@ -145,7 +145,10 @@ Excel: cột Câu hỏi | A | B | C | D | Đáp án (A–D) | Giải thích</pre
 <div id="edmsg" aria-live="polite"></div>
 <div class="row"><button class="save" id="edsave">Lưu và dùng bộ này</button><button id="edcopy">Sao chép nội dung</button><button id="edclose">Đóng</button></div>
 </div></div>
-<style>iframe{flex:1;width:100%;border:0;background:#fff}</style>
+<style>iframe{flex:1;width:100%;border:0;background:#fff}
+/* Bộ đề đang dùng chỉ xem và chọn trong tab Kho đề. Đang đấu thì ẩn luôn thanh trên. */
+#pill{display:none!important}
+body.dueling header{display:none}</style>
 <script src="cauhoi-mau.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -277,7 +280,7 @@ $('edsave').onclick=()=>{const r=preview();if(r.q.length<5){$('edmsg').textConte
 const back=$('back'),tabs=$('tabs');
 function route(){let h=location.hash.slice(1);if(h==='bank')h='kho-de';
  const src=h==='dau-tri'?'dau-tri.html':h.startsWith('g-')?'eduplay.html#'+h:null;
- document.body.classList.toggle('ingame',!!src);$('guide').close();$('sound').hidden=!!src; document.querySelector('iframe')?.remove();$('ed').hidden=true;
+ document.body.classList.toggle('ingame',!!src);document.body.classList.remove('dueling');$('guide').close();$('sound').hidden=!!src; document.querySelector('iframe')?.remove();$('ed').hidden=true;
  $('menu').hidden=!!src||h==='kho-de';$('kho').hidden=h!=='kho-de';back.hidden=!src;tabs.hidden=!!src; if(!src&&h!=='kho-de')$('menu').scrollTop=0;
  tabs.querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.t===(h==='kho-de'?'kho-de':'menu')));
  tabs.querySelectorAll('a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));
